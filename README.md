@@ -28,7 +28,7 @@ Kotlin · Jetpack Compose · Room · WorkManager · Android 10 ขึ้นไ�
 | `main` | เวอร์ชันที่ใช้ได้แล้วเท่านั้น |
 | `develop` | รวมงานของทุกคนและทดสอบก่อนเข้า `main` |
 | `tanut` | งานของธนัช |
-| `kittiyada` | งานของกิติญาดา |
+| `kitiyada` | งานของกิติญาดา |
 
 ทำงานใน branch ของตัวเอง → เปิด Pull Request เข้า `develop` → ทดสอบแล้วค่อยรวมเข้า `main`
 
