@@ -1,0 +1,164 @@
+package com.example.subsscription.ui.screens.detail
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.subsscription.R
+import com.example.subsscription.data.db.BillingCycleEntity
+import com.example.subsscription.data.db.UsageRecordEntity
+import com.example.subsscription.domain.BillingPeriod
+import com.example.subsscription.domain.Completeness
+import com.example.subsscription.domain.ForeignAmount
+import com.example.subsscription.domain.CostSource
+import com.example.subsscription.domain.RenewalStatus
+import com.example.subsscription.domain.ResearchMode
+import com.example.subsscription.domain.Schedule
+import com.example.subsscription.domain.ScoreOutcome
+import com.example.subsscription.domain.ScoreReason
+import com.example.subsscription.domain.ScoreStatus
+import com.example.subsscription.domain.StudyConfig
+import com.example.subsscription.domain.UsageSource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.subsscription.ui.AppViewModelFactory
+import com.example.subsscription.ui.components.BigRingGauge
+import com.example.subsscription.ui.components.CardTitle
+import com.example.subsscription.ui.components.CheckRow
+import com.example.subsscription.ui.components.ChoiceChips
+import com.example.subsscription.ui.components.CtaButton
+import com.example.subsscription.ui.components.DailyBars
+import com.example.subsscription.ui.components.DateField
+import com.example.subsscription.ui.components.FieldLabel
+import com.example.subsscription.ui.components.FloatingBarSpace
+import com.example.subsscription.ui.components.GhostButton
+import com.example.subsscription.ui.components.HeaderBack
+import com.example.subsscription.ui.components.KeyValueRow
+import com.example.subsscription.ui.components.LimeCard
+import com.example.subsscription.ui.components.Pill
+import com.example.subsscription.ui.components.PillKind
+import com.example.subsscription.ui.components.ScreenColumn
+import com.example.subsscription.ui.components.SegmentDots
+import com.example.subsscription.ui.components.StatBox
+import com.example.subsscription.ui.components.TinyLabel
+import com.example.subsscription.ui.components.WsBox
+import com.example.subsscription.ui.components.WsTextField
+import com.example.subsscription.ui.hours
+import com.example.subsscription.ui.label
+import com.example.subsscription.ui.money
+import com.example.subsscription.ui.plain
+import com.example.subsscription.ui.pretty
+import com.example.subsscription.ui.score
+import com.example.subsscription.ui.scoreLevelLabel
+import com.example.subsscription.ui.simpleLabel
+import com.example.subsscription.ui.theme.Ws
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
+
+
+@Composable
+fun DetailScreen(
+    serviceId: Long,
+    onBack: () -> Unit,
+    onEdit: () -> Unit,
+    onSurvey: (Long) -> Unit,
+    onFollowUp: (Long) -> Unit,
+    vm: DetailViewModel = viewModel(factory = AppViewModelFactory),
+) {
+    val state by remember(serviceId) { vm.detail(serviceId) }.collectAsState(initial = null)
+    val mode by vm.researchMode.collectAsStateWithLifecycle()
+    var showManual by rememberSaveable { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    ScreenColumn(snackbar, bottomSpace = FloatingBarSpace) {
+        val s = state
+        if (s == null) {
+            HeaderBack("", null, onBack); return@ScreenColumn
+        }
+        val cycle = s.current
+        val days = cycle?.let { ChronoUnit.DAYS.between(s.today, it.renewalDate) }
+        HeaderBack(
+            s.service.name,
+            when {
+                cycle == null -> stringResource(s.service.category.label())
+                days!! >= 0 -> stringResource(R.string.detail_subtitle, stringResource(s.service.category.label()), cycle.renewalDate.pretty(), days.toInt())
+                else -> stringResource(R.string.detail_subtitle_passed, stringResource(s.service.category.label()), cycle.renewalDate.pretty())
+            },
+            onBack,
+        )
+        if (cycle == null) return@ScreenColumn
+
+        val yearly = s.service.billingCycle == BillingPeriod.YEARLY
+        if (yearly) TinyLabel(stringResource(R.string.edit_yearly_note)) else s.score?.let { score ->
+            // บันทึกผลคำนวณเมื่อถึงจุดประเมินแล้ว (เก็บ raw + modelVersion เสมอ)
+            LaunchedEffect(cycle.id, score.status, score.reason, score.rawPrediction) {
+                if (!s.today.isBefore(Schedule.evaluationPoint(cycle.renewalDate))) vm.persistScore(cycle.id, score)
+            }
+            GaugeCard(score, mode, surveyAnswered = s.survey != null)
+        }
+
+        val summary = s.score?.usage
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (yearly) StatBox(stringResource(R.string.stat_monthly_avg), stringResource(R.string.baht_format, (cycle.amountPaidByUser / 12).money()), Modifier.weight(1f))
+            else StatBox(stringResource(R.string.stat_hours), stringResource(R.string.hours_format, (summary?.hours ?: 0.0).hours()), Modifier.weight(1f))
+            if (!yearly) StatBox(stringResource(R.string.stat_coverage), "${summary?.coveredDays ?: 0}/${summary?.totalDays ?: 0}", Modifier.weight(1f))
+            StatBox(stringResource(R.string.stat_cost), stringResource(R.string.baht_format, cycle.amountPaidByUser.money()), Modifier.weight(1f))
+        }
+
+        if (cycle.originalAmount != null && cycle.originalCurrency != null) {
+            TinyLabel(stringResource(R.string.detail_estimated, ForeignAmount(cycle.originalAmount, cycle.originalCurrency).label(), (cycle.fxRate ?: 0.0).plain()))
+        }
+
+        ProtocolCards(s, cycle, onSurvey, onFollowUp, onNextCycle = { vm.nextCycle(s.service.id, it) })
+
+        if (!yearly) UsageCard(
+            s, cycle,
+            onSync = { vm.sync { n -> scope.launch { snackbar.showSnackbar(context.getString(R.string.detail_synced, n)) } } },
+            onAddManual = { showManual = true },
+            onToggleNoUsage = { vm.setNoUsage(cycle.id, it) },
+            onDeleteRecord = { vm.deleteUsage(it) },
+        )
+
+        if (!yearly) s.score?.let { WhyCard(it, cycle, showModel = mode == ResearchMode.SHOW_SCORE && s.survey != null) }
+
+        GhostButton(stringResource(R.string.action_edit), onEdit)
+    }
+
+    if (showManual) {
+        state?.current?.let { cy ->
+            ManualUsageDialog(cy, onDismiss = { showManual = false }) { hours, device, from, to, comp ->
+                vm.addManualUsage(cy.id, hours, device, from, to, comp)
+                showManual = false
+            }
+        }
+    }
+}

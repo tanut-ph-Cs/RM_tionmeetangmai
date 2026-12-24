@@ -1,0 +1,32 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+# ค่าเชื่อมต่อ Firebase ของโครงงาน ห้าม commit
+firebase.properties
+google-services.json
+
+# เฉพาะเครื่อง / ไฟล์ที่สร้างใหม่ได้
+.idea/
+.kotlin/
+
+# APK มีค่า Firebase ฝังอยู่ — แจกผ่าน Drive ไม่ commit
+/dist/
+*.apk
+*.aab
+
+# กุญแจลงนาม ห้าม commit
+*.jks
+*.keystore
+keystore.properties

@@ -1,0 +1,7 @@
+{
+  "version": "demo-0 (ตัวอย่าง ไม่ใช่โมเดลจริง)",
+  "type": "linear",
+  "intercept": 4.0,
+  "coef_cost": -0.006,
+  "coef_hours": 0.08
+}

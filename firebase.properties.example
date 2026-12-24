@@ -1,0 +1,6 @@
+# คัดลอกไฟล์นี้เป็น firebase.properties (อยู่ระดับเดียวกับ settings.gradle.kts) แล้วใส่ค่าจาก
+# Firebase console -> Project settings -> Your apps -> Android app (package com.example.subsscription)
+# ไฟล์ firebase.properties ห้าม commit (อยู่ใน .gitignore แล้ว)
+apiKey=
+appId=
+projectId=
