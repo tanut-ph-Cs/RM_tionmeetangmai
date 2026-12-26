@@ -26,6 +26,26 @@ class UsageStatsReader(private val context: Context) {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
+    /**
+     * เวลาของเหตุการณ์เก่าสุดที่ระบบยังเก็บไว้ในช่วงนี้ — ใช้แยก "ไม่ได้ใช้" ออกจาก "ระบบลบข้อมูลไปแล้ว"
+     * Android 15+ ขอเฉพาะเหตุการณ์เปิด/ปิดจอ เวอร์ชันต่ำกว่าอ่านแค่เวลาของเหตุการณ์แรก ไม่อ่านและไม่เก็บว่าเป็นแอปไหน
+     */
+    fun earliestEventMillis(start: Long, end: Long): Long? {
+        if (end <= start || !hasAccess()) return null
+        val usm = context.getSystemService(UsageStatsManager::class.java) ?: return null
+        val events: UsageEvents? = if (Build.VERSION.SDK_INT >= 35) {
+            usm.queryEvents(
+                UsageEventsQuery.Builder(start, end)
+                    .setEventTypes(UsageEvents.Event.SCREEN_INTERACTIVE, UsageEvents.Event.SCREEN_NON_INTERACTIVE)
+                    .build()
+            )
+        } else {
+            usm.queryEvents(start, end)
+        }
+        val e = UsageEvents.Event()
+        return if (events != null && events.getNextEvent(e)) e.timeStamp else null
+    }
+
     /** เวลา foreground (มิลลิวินาที) ต่อ package ในช่วง [start, end) */
     fun foregroundMillis(whitelist: Set<String>, start: Long, end: Long): Map<String, Long> {
         if (whitelist.isEmpty() || end <= start || !hasAccess()) return emptyMap()

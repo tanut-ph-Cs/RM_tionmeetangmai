@@ -3,6 +3,7 @@ package com.example.subsscription.data
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -11,6 +12,7 @@ import com.example.subsscription.domain.ProfileKey
 import com.example.subsscription.domain.ResearchMode
 import com.example.subsscription.ui.theme.ThemeMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "settings")
@@ -25,6 +27,8 @@ class SettingsStore(private val context: Context) {
     private fun keyOnboarded(profile: String) = booleanPreferencesKey(ProfileKey.settingName("onboarded", profile))
     private fun keyNotified(profile: String) = stringSetPreferencesKey(ProfileKey.settingName("notified", profile))
     private fun keyPicks(profile: String) = stringSetPreferencesKey(ProfileKey.settingName("pending_picks", profile))
+
+    private fun keyTrackFrom(profile: String) = longPreferencesKey(ProfileKey.settingName("track_from", profile))
 
     private fun defaultMode() =
         runCatching { ResearchMode.valueOf(BuildConfig.DEFAULT_RESEARCH_MODE) }.getOrDefault(ResearchMode.HIDE_SCORE)
@@ -51,6 +55,13 @@ class SettingsStore(private val context: Context) {
     /** ลบใน edit เดียว — กดเอาออกหลายอันติดกันเร็ว ๆ ต้องไม่เขียนทับกัน */
     suspend fun removePendingPick(profile: String, id: String) {
         context.dataStore.edit { it[keyPicks(profile)] = it[keyPicks(profile)].orEmpty() - id }
+    }
+
+    /** เวลาที่กลับมายินยอมหลังถอนตัว — ห้ามดึงเวลาใช้งานย้อนไปก่อนหน้านี้ (null = ไม่เคยถอนตัว) */
+    suspend fun trackFrom(profile: String): Long? = context.dataStore.data.first()[keyTrackFrom(profile)]
+
+    suspend fun setTrackFrom(profile: String, millis: Long) {
+        context.dataStore.edit { it[keyTrackFrom(profile)] = millis }
     }
 
     /** เลือก "ลองใช้ก่อนโดยไม่ล็อกอิน" */
@@ -86,6 +97,7 @@ class SettingsStore(private val context: Context) {
     suspend fun clearProfile(profile: String) {
         context.dataStore.edit {
             it.remove(keyOnboarded(profile)); it.remove(keyNotified(profile)); it.remove(keyPicks(profile))
+            it.remove(keyTrackFrom(profile))
             if (profile == ProfileKey.GUEST) it.remove(keyGuest)
         }
     }

@@ -21,15 +21,23 @@ data class UsageSummary(
     val totalDays: Int,
     val hasPartial: Boolean,
     val hasEstimated: Boolean,
+    /** กรอกเองของมือถือเครื่องนี้ แยกจาก autoHours เพื่อให้เห็นที่มา */
+    val phoneManualHours: Double = 0.0,
 ) {
     val fullyCovered: Boolean get() = totalDays > 0 && coveredDays >= totalDays
 }
 
 object UsageAggregation {
 
-    /** กันนับซ้ำ: รายการที่ dedupeKey ซ้ำกันนับเพียงรายการหลังสุดในลิสต์ */
-    fun dedupe(slices: List<UsageSlice>): List<UsageSlice> =
-        slices.associateBy { it.dedupeKey }.values.toList()
+    /**
+     * กันนับซ้ำ: รายการที่ dedupeKey ซ้ำกันนับเพียงรายการหลังสุดในลิสต์
+     * และวันที่ดึงอัตโนมัติได้แล้ว ไม่นับค่าที่กรอกเองของมือถือเครื่องเดียวกัน
+     */
+    fun dedupe(slices: List<UsageSlice>): List<UsageSlice> {
+        val unique = slices.associateBy { it.dedupeKey }.values
+        val autoDays = unique.filter { it.source == UsageSource.AUTO_ANDROID }.map { it.coverageStart }.toSet()
+        return unique.filterNot { it.source == UsageSource.MANUAL_THIS_PHONE && it.coverageStart in autoDays }
+    }
 
     /**
      * รวมชั่วโมงในช่วง [from, toExclusive)
@@ -41,6 +49,7 @@ object UsageAggregation {
         val covered = HashSet<LocalDate>()
         var auto = 0.0
         var manual = 0.0
+        var phoneManual = 0.0
         var partial = false
         var estimated = false
 
@@ -52,7 +61,11 @@ object UsageAggregation {
             if (overlapDays <= 0) continue
             val spanDays = ChronoUnit.DAYS.between(s.coverageStart, endExclusive).coerceAtLeast(1)
             val share = s.hours * overlapDays / spanDays
-            if (s.source == UsageSource.AUTO_ANDROID) auto += share else manual += share
+            when (s.source) {
+                UsageSource.AUTO_ANDROID -> auto += share
+                UsageSource.MANUAL_THIS_PHONE -> phoneManual += share
+                UsageSource.MANUAL_OTHER_DEVICE -> manual += share
+            }
             if (s.completeness == Completeness.PARTIAL) partial = true
             if (s.completeness == Completeness.ESTIMATED) estimated = true
             var d = overlapStart
@@ -62,17 +75,20 @@ object UsageAggregation {
             }
         }
         return UsageSummary(
-            hours = auto + manual,
+            hours = auto + phoneManual + manual,
             autoHours = auto,
             manualHours = manual,
             coveredDays = covered.size,
             totalDays = totalDays,
             hasPartial = partial,
             hasEstimated = estimated,
+            phoneManualHours = phoneManual,
         )
     }
 
     fun autoKey(cycleId: Long, day: LocalDate) = "AUTO|$cycleId|$day"
+
+    fun phoneKey(cycleId: Long, day: LocalDate) = "PHONE|$cycleId|$day"
 
     fun manualKey(cycleId: Long, device: String, start: LocalDate, end: LocalDate) =
         "MANUAL|$cycleId|${device.trim().lowercase()}|$start|$end"
