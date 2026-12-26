@@ -90,6 +90,8 @@ interface UsageDao {
 
     @Query("DELETE FROM usage_record WHERE id = :id") suspend fun delete(id: Long)
 
+    @Query("DELETE FROM usage_record WHERE dedupeKey = :key") suspend fun deleteByKey(key: String)
+
     /** วันที่ดึงข้อมูลอัตโนมัติครบแล้ว — ไม่ดึงซ้ำ เพื่อไม่ให้ข้อมูลที่ระบบลบไปแล้วเขียนทับเป็นศูนย์ */
     @Query("SELECT dedupeKey FROM usage_record WHERE cycleId = :cycleId AND source = 'AUTO_ANDROID' AND completeness = 'COMPLETE'")
     suspend fun completeAutoKeys(cycleId: Long): List<String>

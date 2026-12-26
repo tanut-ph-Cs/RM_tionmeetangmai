@@ -43,6 +43,7 @@ import com.example.subsscription.domain.ScoreOutcome
 import com.example.subsscription.domain.ScoreReason
 import com.example.subsscription.domain.ScoreStatus
 import com.example.subsscription.domain.StudyConfig
+import com.example.subsscription.domain.UsageBackfill
 import com.example.subsscription.domain.UsageSource
 import com.example.subsscription.ui.components.BigRingGauge
 import com.example.subsscription.ui.components.CardTitle
@@ -174,11 +175,16 @@ internal fun UsageCard(
     cy: BillingCycleEntity,
     onSync: () -> Unit,
     onAddManual: () -> Unit,
+    onFillPhone: () -> Unit,
     onToggleNoUsage: (Boolean) -> Unit,
     onDeleteRecord: (Long) -> Unit,
 ) {
     val summary = s.score?.usage
     val last = minOf(s.today, cy.endDate)
+    val auto = s.usage.filter { it.source == UsageSource.AUTO_ANDROID }.associateBy { it.coverageStart }
+    val phone = s.usage.filter { it.source == UsageSource.MANUAL_THIS_PHONE }.associateBy { it.coverageStart }
+    val fillable = UsageBackfill.missingDays(cy.startDate, cy.endDate, s.today, auto.keys)
+    val missing = fillable.count { it !in phone }
     WsBox(spacing = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { CardTitle(stringResource(R.string.chart_title)) }
@@ -186,14 +192,14 @@ internal fun UsageCard(
                 style = MaterialTheme.typography.titleMedium)
         }
         if (!last.isBefore(cy.startDate)) {
-            val auto = s.usage.filter { it.source == UsageSource.AUTO_ANDROID }.associateBy { it.coverageStart }
             val days = generateSequence(cy.startDate) { it.plusDays(1) }.takeWhile { !it.isAfter(last) }.toList()
-            DailyBars(days.map { auto[it]?.hours }, stringResource(R.string.chart_title), stringResource(R.string.chart_start), stringResource(R.string.chart_today))
+            DailyBars(days.map { (auto[it] ?: phone[it])?.hours }, stringResource(R.string.chart_title), stringResource(R.string.chart_start), stringResource(R.string.chart_today))
             TinyLabel(stringResource(R.string.chart_note))
         }
         if (summary != null) {
             Column {
                 KeyValueRow(stringResource(R.string.lbl_usage_auto), stringResource(R.string.hours_format, summary.autoHours.hours()))
+                if (summary.phoneManualHours > 0) KeyValueRow(stringResource(R.string.lbl_usage_phone_manual), stringResource(R.string.hours_format, summary.phoneManualHours.hours()))
                 KeyValueRow(stringResource(R.string.lbl_usage_manual), stringResource(R.string.hours_format, summary.manualHours.hours()), last = true)
             }
         }
@@ -202,6 +208,9 @@ internal fun UsageCard(
             GhostButton(stringResource(R.string.detail_sync), onSync, Modifier.weight(1f))
             GhostButton(stringResource(R.string.lbl_add_manual), onAddManual, Modifier.weight(1f))
         }
+        if (fillable.isNotEmpty()) GhostButton(
+            if (missing > 0) stringResource(R.string.phone_days_fill, missing) else stringResource(R.string.phone_days_edit), onFillPhone,
+        )
         CheckRow(stringResource(R.string.detail_confirm_no_usage), cy.confirmedNoUsage, onToggleNoUsage)
         val manual = s.usage.filter { it.source == UsageSource.MANUAL_OTHER_DEVICE }
         if (manual.isNotEmpty()) {

@@ -20,6 +20,7 @@ import com.example.subsscription.domain.ScoreOutcome
 import com.example.subsscription.domain.ServiceCategory
 import com.example.subsscription.domain.StudyConfig
 import com.example.subsscription.domain.UsageAggregation
+import com.example.subsscription.domain.UsageBackfill
 import com.example.subsscription.domain.UsageSlice
 import com.example.subsscription.domain.UsageSource
 import com.example.subsscription.domain.WorthModel
@@ -104,9 +105,11 @@ class Repository(
     // ---------- ผู้เข้าร่วมและความยินยอม (ข้อ 6.5) ----------
 
     suspend fun giveResearchConsent(participantId: String) {
-        val db = db()
+        val key = profile.requireKey()
+        val db = dbFor(key)
         val now = System.currentTimeMillis()
         val old = db.participantDao().get()
+        if (old?.withdrawnAt != null) settings.setTrackFrom(key, now) // ก่อนล้าง withdrawnAt กันดึงช่วงที่ถอนตัว
         db.participantDao().clear()
         db.participantDao().upsert(
             ParticipantEntity(participantId.trim(), now, old?.usageAccessGrantedAt, withdrawnAt = null)
@@ -249,29 +252,53 @@ class Repository(
         )
     }
 
+    /** กรอกเวลาของมือถือเครื่องนี้รายวัน (ชั่วโมง) ค่า null = เอาค่าที่เคยกรอกออก กลับเป็น "ไม่มีข้อมูล" */
+    suspend fun savePhoneDays(cycleId: Long, days: Map<LocalDate, Double?>) {
+        val dao = db().usageDao()
+        for ((day, hours) in days) {
+            val key = UsageAggregation.phoneKey(cycleId, day)
+            if (hours == null) {
+                dao.deleteByKey(key)
+                continue
+            }
+            dao.upsertByKey(
+                UsageRecordEntity(
+                    cycleId = cycleId, hours = hours, source = UsageSource.MANUAL_THIS_PHONE,
+                    coverageStart = day, coverageEnd = day, completeness = Completeness.COMPLETE,
+                    deviceLabel = null, dedupeKey = key, recordedAt = System.currentTimeMillis(),
+                )
+            )
+        }
+    }
+
     suspend fun deleteUsage(id: Long) = db().usageDao().delete(id)
 
     /**
      * ดึงเวลาใช้งานอัตโนมัติเป็นรายวัน เฉพาะบริการในขอบเขตที่มี package (whitelist)
-     * สร้างข้อมูลเฉพาะวันตั้งแต่ได้รับสิทธิ์ — วันก่อนหน้านั้นถือว่า "ไม่มีข้อมูล" ไม่ใช่ "ไม่ได้ใช้"
+     * ย้อนหลังภายในรอบบิลเท่าที่ระบบยังเก็บเหตุการณ์ไว้ (รวมก่อนวันที่ให้สิทธิ์ — แจ้งไว้ในหน้ายินยอม)
+     * วันที่ระบบลบไปแล้วถือว่า "ไม่มีข้อมูล" ไม่ใช่ "ไม่ได้ใช้"
      * วันปัจจุบันบันทึกเป็น PARTIAL และถูกแทนที่ในการดึงครั้งถัดไป (dedupeKey เดิม)
+     * คืนจำนวนวันที่บันทึก แยกตาม id ของบริการ
      */
-    suspend fun syncUsage(today: LocalDate = LocalDate.now(zone)): Int {
-        if (!usageReader.hasAccess()) return 0
-        val db = db()
+    suspend fun syncUsage(today: LocalDate = LocalDate.now(zone)): Map<Long, Int> {
+        if (!usageReader.hasAccess()) return emptyMap()
+        val key = profile.requireKey()
+        val db = dbFor(key)
         recordUsageAccess(db)
-        val p = db.participantDao().get() ?: return 0
-        if (p.withdrawnAt != null) return 0
-        val grantedDay = p.usageAccessGrantedAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() } ?: return 0
+        val p = db.participantDao().get() ?: return emptyMap()
+        if (p.withdrawnAt != null) return emptyMap()
+        val grantedDay = p.usageAccessGrantedAt?.let(::dayOf) ?: return emptyMap()
+        val notBefore = settings.trackFrom(key)?.let(::dayOf)
+        val lookback = today.minusDays(UsageBackfill.MAX_LOOKBACK_DAYS).atStartOfDay(zone).toInstant().toEpochMilli()
+        val earliest = usageReader.earliestEventMillis(lookback, System.currentTimeMillis())?.let(::dayOf)
 
-        var written = 0
+        val written = HashMap<Long, Int>()
         for (svc in db.serviceDao().getAll()) {
             val pkg = svc.packageName ?: continue
             if (!svc.inScope) continue
             val cycle = db.cycleDao().latestForService(svc.id) ?: continue
             val done = db.usageDao().completeAutoKeys(cycle.id).toHashSet()
-            // ไม่ย้อนเกิน MAX_BACKFILL_DAYS: ระบบเก็บ UsageEvents ได้จำกัด วันที่เก่ากว่านั้นถือว่าไม่มีข้อมูล
-            var day = maxOf(cycle.startDate, grantedDay, today.minusDays(MAX_BACKFILL_DAYS))
+            var day = UsageBackfill.firstDay(cycle.startDate, today, grantedDay, earliest, notBefore)
             val last = minOf(today, cycle.endDate)
             while (!day.isAfter(last)) {
                 if (UsageAggregation.autoKey(cycle.id, day) in done) {
@@ -291,12 +318,14 @@ class Repository(
                         recordedAt = System.currentTimeMillis(),
                     )
                 )
-                written++
+                written.merge(svc.id, 1, Int::plus)
                 day = day.plusDays(1)
             }
         }
         return written
     }
+
+    private fun dayOf(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
 
     // ---------- แบบประเมินและผลติดตาม ----------
 
@@ -357,8 +386,5 @@ class Repository(
         /** ใช้เมื่อผู้ใช้ไม่ได้เข้าร่วมวิจัยแต่ให้สิทธิ์ Usage Access */
         const val LOCAL_ID = "local"
         const val NO_MODEL_VERSION = "none"
-
-        /** ค่าระวังไว้ก่อน — ระยะเก็บ UsageEvents ของระบบต่างกันตามเวอร์ชัน ต้องทดสอบบนเครื่องจริง */
-        const val MAX_BACKFILL_DAYS = 5L
     }
 }

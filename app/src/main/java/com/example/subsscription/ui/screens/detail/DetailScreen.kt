@@ -95,6 +95,7 @@ fun DetailScreen(
     val state by remember(serviceId) { vm.detail(serviceId) }.collectAsState(initial = null)
     val mode by vm.researchMode.collectAsStateWithLifecycle()
     var showManual by rememberSaveable { mutableStateOf(false) }
+    var showPhoneDays by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -142,8 +143,9 @@ fun DetailScreen(
 
         if (!yearly) UsageCard(
             s, cycle,
-            onSync = { vm.sync { n -> scope.launch { snackbar.showSnackbar(context.getString(R.string.detail_synced, n)) } } },
+            onSync = { vm.sync(s.service.id) { n -> scope.launch { snackbar.showSnackbar(context.getString(R.string.detail_synced, n)) } } },
             onAddManual = { showManual = true },
+            onFillPhone = { showPhoneDays = true },
             onToggleNoUsage = { vm.setNoUsage(cycle.id, it) },
             onDeleteRecord = { vm.deleteUsage(it) },
         )
@@ -151,6 +153,17 @@ fun DetailScreen(
         if (!yearly) s.score?.let { WhyCard(it, cycle, showModel = mode == ResearchMode.SHOW_SCORE && s.survey != null) }
 
         GhostButton(stringResource(R.string.action_edit), onEdit)
+    }
+
+    if (showPhoneDays) {
+        state?.let { s ->
+            s.current?.let { cy ->
+                PhoneDaysDialog(cy, s.usage, s.today, onDismiss = { showPhoneDays = false }) { days ->
+                    vm.savePhoneDays(cy.id, days)
+                    showPhoneDays = false
+                }
+            }
+        }
     }
 
     if (showManual) {

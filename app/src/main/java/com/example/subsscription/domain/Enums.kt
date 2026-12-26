@@ -8,7 +8,8 @@ enum class BillingPeriod(val months: Long) { MONTHLY(1), YEARLY(12) }
 
 enum class CostSource { MANUAL, RECEIPT_PARSED }
 
-enum class UsageSource { AUTO_ANDROID, MANUAL_OTHER_DEVICE }
+/** MANUAL_THIS_PHONE = กรอกเองรายวันสำหรับวันที่ดึงอัตโนมัติไม่ได้ (คัดจากหน้าเวลาหน้าจอของเครื่อง) */
+enum class UsageSource { AUTO_ANDROID, MANUAL_OTHER_DEVICE, MANUAL_THIS_PHONE }
 
 /** ความครบถ้วนของข้อมูลการใช้งาน: PARTIAL = ไม่ครบ จะไม่นำไปคำนวณคะแนน */
 enum class Completeness { COMPLETE, ESTIMATED, PARTIAL }

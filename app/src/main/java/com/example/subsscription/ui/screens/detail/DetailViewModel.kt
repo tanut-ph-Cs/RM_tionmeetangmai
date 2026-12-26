@@ -59,8 +59,11 @@ class DetailViewModel(
                 }
             }
 
-    /** ดึงเวลาใช้งานจาก UsageStatsManager แล้วคืนจำนวนรายการที่บันทึก (0 ถ้าล้มเหลว) */
-    fun sync(onDone: (Int) -> Unit) = write { onDone(runCatching { repo.syncUsage() }.getOrDefault(0)) }
+    /** ดึงเวลาใช้งานจาก UsageStatsManager แล้วคืนจำนวนวันที่บันทึกของบริการนี้ (0 ถ้าล้มเหลว) */
+    fun sync(serviceId: Long, onDone: (Int) -> Unit) =
+        write { onDone(runCatching { repo.syncUsage()[serviceId] }.getOrNull() ?: 0) }
+
+    fun savePhoneDays(cycleId: Long, days: Map<LocalDate, Double?>) = write { repo.savePhoneDays(cycleId, days) }
 
     fun addManualUsage(cycleId: Long, hours: Double, device: String, from: LocalDate, to: LocalDate, c: Completeness) =
         write { repo.addManualUsage(cycleId, hours, device, from, to, c) }
