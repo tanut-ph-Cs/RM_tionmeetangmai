@@ -29,6 +29,8 @@ data class ServiceRow(
     /** สัดส่วนรอบบิลที่ผ่านไปแล้ว 0..1 */
     val cycleProgress: Float,
 ) {
+    /** ครบกำหนดภายใน 7 วัน */
+    val isDueSoon get() = (daysToRenewal ?: -1) in 0..7
     val isYearly get() = service.billingCycle == BillingPeriod.YEARLY
     /** ค่าใช้จ่ายเฉลี่ยต่อเดือน (รายปีหาร 12) — ใช้รวมบริการที่รอบบิลต่างกัน */
     val monthlyCost get() = (cycle?.amountPaidByUser ?: 0.0) / service.billingCycle.months
@@ -65,9 +67,30 @@ fun Repository.serviceRows(): Flow<List<ServiceRow>> = combine(
     }.sortedBy { it.daysToRenewal?.takeIf { d -> d >= 0 } ?: Long.MAX_VALUE } // ใกล้ครบกำหนดก่อน
 }
 
-/** จำนวนรายการที่ต้องทำ (แสดงบนกระดิ่ง) */
-fun reminderCount(rows: List<ServiceRow>): Int =
-    rows.count { it.surveyDue || it.followUpDue || (it.daysToRenewal ?: -1) in 0..7 }
+/**
+ * แจ้งเตือนของแถวนี้ในขณะนี้ ใช้จำว่าอ่านแล้ว — ผูกกับชนิด รอบบิล และวันครบกำหนด
+ * เรื่องใหม่ของบริการเดิม (เช่น แบบประเมินเพิ่งเปิด) จึงนับเป็นยังไม่อ่าน
+ */
+fun ServiceRow.alertKeys(): Set<String> {
+    val c = cycle ?: return emptySet()
+    return buildSet {
+        if (isDueSoon) add("SOON:${c.id}:${c.renewalDate}")
+        if (surveyDue) add("SURVEY:${c.id}:${c.renewalDate}")
+        if (followUpDue) add("FOLLOW_UP:${c.id}:${c.renewalDate}")
+    }
+}
+
+/** จำนวนบริการที่มีแจ้งเตือนยังไม่อ่าน (แสดงบนกระดิ่ง) */
+fun unreadCount(rows: List<ServiceRow>, read: Set<String>): Int = rows.count { r -> r.alertKeys().any { it !in read } }
+
+/**
+ * บริการที่ขึ้นการ์ดเหลืองหน้าภาพรวม: ทุกแบบประเมิน/ผลติดตามที่รอทำ เรียงตามวันครบกำหนด
+ * ถ้าไม่มีงานค้าง แสดงรายการใกล้ครบกำหนดที่สุดที่ยังไม่ได้ประเมิน — ประเมินแล้วไม่ต้องขึ้นค้างไว้
+ */
+fun homeCards(rows: List<ServiceRow>): List<ServiceRow> {
+    val todo = rows.filter { it.surveyDue || it.followUpDue }.sortedBy { it.daysToRenewal }
+    return todo.ifEmpty { listOfNotNull(rows.filter { it.isDueSoon && !it.surveyAnswered }.minByOrNull { it.daysToRenewal ?: Long.MAX_VALUE }) }
+}
 
 /** คีย์สำหรับเลือกสีตัวอักษรย่อ: id ในแคตตาล็อก ถ้าไม่พบใช้ชื่อบริการ */
 fun catalogKey(name: String): String = ServiceCatalog.all.firstOrNull { it.displayName == name }?.id ?: name

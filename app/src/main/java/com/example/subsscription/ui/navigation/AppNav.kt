@@ -163,6 +163,7 @@ private fun AppNavContent(
                     onSummary = { nav.navigate(Routes.SUMMARY) },
                     onAddPick = { nav.navigate(Routes.add(it)) },
                     onSurvey = { nav.navigate(Routes.survey(it)) },
+                    onFollowUp = { nav.navigate(Routes.followUp(it)) },
                 )
             }
             composable(Routes.CALENDAR) { CalendarScreen(onBack = null, onOpen = { nav.navigate(Routes.detail(it)) }) }
@@ -188,7 +189,14 @@ private fun AppNavContent(
             // ---------- หน้าย่อย ----------
             composable(Routes.EMAIL_IMPORT) { EmailImportScreen(onBack = { nav.popBackStack() }, onSaved = goHome) }
             composable(Routes.SETTINGS) { SettingsScreen(onBack = { nav.popBackStack() }, onProfile = { nav.navigate(Routes.PROFILE) }) }
-            composable(Routes.NOTIFS) { NotificationsScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.detail(it)) }) }
+            composable(Routes.NOTIFS) {
+                NotificationsScreen(
+                    onBack = { nav.popBackStack() },
+                    onOpen = { nav.navigate(Routes.detail(it)) },
+                    onSurvey = { nav.navigate(Routes.survey(it)) },
+                    onFollowUp = { nav.navigate(Routes.followUp(it)) },
+                )
+            }
             composable(Routes.CALENDAR_SUB) { CalendarScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(Routes.detail(it)) }) }
             composable(Routes.ALL) {
                 AllServicesScreen(onBack = { nav.popBackStack() }, onEdit = { nav.navigate(Routes.edit(it)) }, onAdd = { nav.switchTab(Routes.add()) })

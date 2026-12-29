@@ -28,6 +28,7 @@ class SettingsStore(private val context: Context) {
     private fun keyNotified(profile: String) = stringSetPreferencesKey(ProfileKey.settingName("notified", profile))
     private fun keyPicks(profile: String) = stringSetPreferencesKey(ProfileKey.settingName("pending_picks", profile))
 
+    private fun keyReadAlerts(profile: String) = stringSetPreferencesKey(ProfileKey.settingName("read_alerts", profile))
     private fun keyTrackFrom(profile: String) = longPreferencesKey(ProfileKey.settingName("track_from", profile))
 
     private fun defaultMode() =
@@ -55,6 +56,13 @@ class SettingsStore(private val context: Context) {
     /** ลบใน edit เดียว — กดเอาออกหลายอันติดกันเร็ว ๆ ต้องไม่เขียนทับกัน */
     suspend fun removePendingPick(profile: String, id: String) {
         context.dataStore.edit { it[keyPicks(profile)] = it[keyPicks(profile)].orEmpty() - id }
+    }
+
+    /** แจ้งเตือนในแอปที่เปิดอ่านแล้ว — เก็บเฉพาะรายการที่ยังแสดงอยู่ จึงไม่โตไปเรื่อย ๆ */
+    fun readAlerts(profile: String): Flow<Set<String>> = context.dataStore.data.map { it[keyReadAlerts(profile)].orEmpty() }
+
+    suspend fun setReadAlerts(profile: String, keys: Set<String>) {
+        context.dataStore.edit { it[keyReadAlerts(profile)] = keys }
     }
 
     /** เวลาที่กลับมายินยอมหลังถอนตัว — ห้ามดึงเวลาใช้งานย้อนไปก่อนหน้านี้ (null = ไม่เคยถอนตัว) */
@@ -97,7 +105,7 @@ class SettingsStore(private val context: Context) {
     suspend fun clearProfile(profile: String) {
         context.dataStore.edit {
             it.remove(keyOnboarded(profile)); it.remove(keyNotified(profile)); it.remove(keyPicks(profile))
-            it.remove(keyTrackFrom(profile))
+            it.remove(keyTrackFrom(profile)); it.remove(keyReadAlerts(profile))
             if (profile == ProfileKey.GUEST) it.remove(keyGuest)
         }
     }

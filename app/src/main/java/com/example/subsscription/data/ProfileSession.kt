@@ -43,9 +43,11 @@ class ProfileSession(auth: AuthService, private val settings: SettingsStore, app
     suspend fun awaitLeft(key: String) { state.first { it != ProfileState.Active(key) } }
 
     val pendingPicks: Flow<Set<String>> = observe(emptySet()) { settings.pendingPicks(it) }
+    val readAlerts: Flow<Set<String>> = observe(emptySet()) { settings.readAlerts(it) }
     fun onboarded(key: String): Flow<Boolean> = settings.onboarded(key)
 
     suspend fun setOnboarded(done: Boolean) = settings.setOnboarded(requireKey(), done)
     suspend fun setPendingPicks(ids: Set<String>) = settings.setPendingPicks(requireKey(), ids)
+    suspend fun setReadAlerts(keys: Set<String>) = settings.setReadAlerts(requireKey(), keys)
     suspend fun removePendingPick(id: String) = settings.removePendingPick(requireKey(), id)
 }

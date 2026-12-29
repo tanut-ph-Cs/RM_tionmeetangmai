@@ -49,7 +49,7 @@ import com.example.subsscription.data.Repository
 import com.example.subsscription.domain.ServiceCatalog
 import com.example.subsscription.domain.StudyConfig
 import com.example.subsscription.ui.AppViewModelFactory
-import com.example.subsscription.ui.common.reminderCount
+import com.example.subsscription.ui.common.homeCards
 import com.example.subsscription.ui.common.rememberEnableNotifications
 import com.example.subsscription.ui.components.FloatingBarSpace
 import com.example.subsscription.ui.components.HeroCard
@@ -77,9 +77,11 @@ fun DashboardScreen(
     onSummary: () -> Unit,
     onAddPick: (String) -> Unit,
     onSurvey: (Long) -> Unit,
+    onFollowUp: (Long) -> Unit,
     vm: DashboardViewModel = viewModel(factory = AppViewModelFactory),
 ) {
     val rows by vm.rows.collectAsStateWithLifecycle()
+    val unread by vm.unread.collectAsStateWithLifecycle()
     val mode by vm.researchMode.collectAsStateWithLifecycle()
     val participant by vm.participant.collectAsStateWithLifecycle()
     val picks by vm.pendingPicks.collectAsStateWithLifecycle()
@@ -95,9 +97,8 @@ fun DashboardScreen(
     val enableNotifications = rememberEnableNotifications { canNotify = Notifications.canPost(context) }
     val total = rows.sumOf { it.monthlyCost }
     val dueTotal = rows.sumOf { it.cycle?.amountPaidByUser ?: 0.0 }
-    val soonRows = rows.filter { (it.daysToRenewal ?: -1) in 0..7 }
+    val soonRows = rows.filter { it.isDueSoon }
     val soonTotal = soonRows.sumOf { it.cycle?.amountPaidByUser ?: 0.0 }
-    val soonest = soonRows.minByOrNull { it.daysToRenewal ?: Long.MAX_VALUE }
     val pendingCatalog = ServiceCatalog.all.filter { it.id in picks && rows.none { r -> r.service.name == it.displayName } }
 
     ScreenColumn(bottomSpace = FloatingBarSpace) {
@@ -110,10 +111,9 @@ fun DashboardScreen(
                     Modifier.size(48.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(c.surface).clickable(onClick = onNotifications),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Filled.Notifications, stringResource(R.string.bell_desc), tint = c.fg) }
-                val n = reminderCount(rows)
-                if (n > 0) {
+                if (unread > 0) {
                     Text(
-                        "$n", Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).clip(CircleShape).background(c.bad)
+                        "$unread", Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).clip(CircleShape).background(c.bad)
                             .padding(horizontal = 7.dp, vertical = 1.dp),
                         color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
                     )
@@ -143,8 +143,12 @@ fun DashboardScreen(
             }
         }
 
-        // แถบเหลือง: บริการที่ใกล้ครบกำหนดที่สุด (ไม่มีคำแนะนำให้ยกเลิก)
-        soonest?.let { r ->
+        // แถบเหลือง: งานที่รอทำทุกบริการ หรือบริการที่ใกล้ครบกำหนดที่สุด (ไม่มีคำแนะนำให้ยกเลิก)
+        homeCards(rows).forEach { r ->
+            if (r.followUpDue && r.cycle != null) {
+                LimeCard({ onFollowUp(r.cycle.id) }, stringResource(R.string.notif_followup_title, r.service.name), stringResource(R.string.notif_followup_body))
+                return@forEach
+            }
             val d = r.daysToRenewal ?: 0
             val amt = (r.cycle?.amountPaidByUser ?: 0.0).money()
             LimeCard(

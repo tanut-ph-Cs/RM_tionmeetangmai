@@ -8,8 +8,10 @@ import com.example.subsscription.domain.ResearchMode
 import com.example.subsscription.ui.common.BaseViewModel
 import com.example.subsscription.ui.common.ServiceRow
 import com.example.subsscription.ui.common.serviceRows
+import com.example.subsscription.ui.common.unreadCount
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 
 /** หน้าภาพรวม: ค่าใช้จ่ายรวม รายการบริการ และงานที่ต้องทำ (ใช้งานได้แม้ยังไม่มีคะแนน) */
 class DashboardViewModel(
@@ -20,6 +22,8 @@ class DashboardViewModel(
 ) : BaseViewModel(appScope) {
 
     val rows: StateFlow<List<ServiceRow>> = repo.serviceRows().state(emptyList())
+    /** เลขบนกระดิ่ง: เฉพาะที่ยังไม่ได้เปิดอ่าน */
+    val unread: StateFlow<Int> = combine(repo.serviceRows(), profile.readAlerts) { r, read -> unreadCount(r, read) }.state(0)
     val researchMode: StateFlow<ResearchMode> = settings.researchMode.state(ResearchMode.HIDE_SCORE)
     val participant: StateFlow<ParticipantEntity?> = repo.participant.state(null)
     /** บริการที่เลือกไว้ตอนเริ่มต้นแต่ยังไม่ได้กรอกค่าใช้จ่าย */
