@@ -1,5 +1,6 @@
 package com.example.subsscription.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +37,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,8 +50,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +68,7 @@ import com.example.subsscription.R
 import com.example.subsscription.ui.pretty
 import com.example.subsscription.ui.theme.Spacing
 import com.example.subsscription.ui.theme.Ws
+import com.example.subsscription.usage.AppIcons
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -236,6 +241,13 @@ private fun avatarColors(key: String): Pair<Color, Color> = when (key.lowercase(
 
 @Composable
 fun LetterAvatar(name: String, key: String = name, size: Dp = 44.dp, dimmed: Boolean = false) {
+    val context = LocalContext.current
+    val icon by produceState(AppIcons.cached(key), key) { value = AppIcons.load(context, key) }
+    icon?.let {
+        // ชื่อบริการอยู่ข้าง ๆ เสมอ ไม่ต้องให้โปรแกรมอ่านหน้าจออ่านไอคอนซ้ำ
+        Image(it.asImageBitmap(), null, Modifier.size(size).clip(RoundedCornerShape(size * .3f)), alpha = if (dimmed) .5f else 1f)
+        return
+    }
     val (bg, fg) = avatarColors(key)
     Box(
         Modifier
