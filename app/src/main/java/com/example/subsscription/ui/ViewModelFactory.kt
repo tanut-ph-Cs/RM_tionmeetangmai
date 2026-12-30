@@ -30,7 +30,7 @@ val AppViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
     initializer { container().run { AuthViewModel(auth, settings, appScope) } }
     initializer { container().run { OnboardingViewModel(repository, profile, installed, appScope) } }
     initializer { container().run { DashboardViewModel(repository, settings, profile, appScope) } }
-    initializer { container().run { NotificationsViewModel(repository, appScope) } }
+    initializer { container().run { NotificationsViewModel(repository, profile, appScope) } }
     initializer { container().run { CalendarViewModel(repository, appScope) } }
     initializer { container().run { AllServicesViewModel(repository, appScope) } }
     initializer { container().run { SummaryViewModel(repository, appScope) } }
