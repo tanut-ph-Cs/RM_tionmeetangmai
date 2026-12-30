@@ -137,7 +137,7 @@ fun CalendarScreen(
         daySurvey.forEach { cy ->
             val s = byId[cy.serviceId] ?: return@forEach
             ServiceRowCard(s.name, catalogKey(s.name), stringResource(R.string.cal_item_survey), onClick = { onOpen(s.id) }) {
-                Pill(stringResource(R.string.badge_survey), PillKind.WARN)
+                Pill(stringResource(R.string.cal_legend_survey), PillKind.WARN)
             }
         }
     }

@@ -141,7 +141,7 @@
     <string name="detail_record_line">%1$s · %2$s · %3$s – %4$s · %5$s</string>
     <string name="detail_open_survey">ตอบแบบประเมินก่อนต่ออายุ</string>
     <string name="detail_survey_done">ตอบแบบประเมินรอบนี้แล้ว</string>
-    <string name="detail_survey_not_yet">แบบประเมินจะเปิด %1$s (3 วันก่อนครบกำหนด)</string>
+    <string name="detail_survey_not_yet">แบบประเมินยังไม่เปิด · ตอบได้ตั้งแต่ %1$s ถึง %2$s</string>
     <string name="detail_open_followup">บันทึกผลหลังครบกำหนด</string>
     <string name="detail_followup_done">บันทึกผลแล้ว: %1$s</string>
     <string name="detail_followup_late">เลยกำหนดติดตาม 7 วันแล้ว — ยังบันทึกได้</string>

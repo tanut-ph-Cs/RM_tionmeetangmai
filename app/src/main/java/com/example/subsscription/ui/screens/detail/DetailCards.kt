@@ -58,6 +58,7 @@ import com.example.subsscription.ui.components.GhostButton
 import com.example.subsscription.ui.components.HeaderBack
 import com.example.subsscription.ui.components.KeyValueRow
 import com.example.subsscription.ui.components.LimeCard
+import com.example.subsscription.ui.components.NoteBox
 import com.example.subsscription.ui.components.Pill
 import com.example.subsscription.ui.components.PillKind
 import com.example.subsscription.ui.components.ScreenColumn
@@ -143,8 +144,8 @@ internal fun ProtocolCards(
         Schedule.isSurveyOpen(today, cy.renewalDate) ->
             LimeCard({ onSurvey(cy.id) }, stringResource(R.string.detail_open_survey), stringResource(R.string.lime_sub_survey))
         today.isBefore(Schedule.evaluationPoint(cy.renewalDate)) ->
-            LimeCard(null, stringResource(R.string.detail_open_survey),
-                stringResource(R.string.detail_survey_not_yet, Schedule.evaluationPoint(cy.renewalDate).pretty()), trailing = null)
+            // ยังกดไม่ได้ จึงไม่ใช้การ์ดเหลืองที่ดูเหมือนปุ่ม
+            NoteBox(stringResource(R.string.detail_survey_not_yet, Schedule.evaluationPoint(cy.renewalDate).pretty(), cy.renewalDate.pretty()))
     }
     if (Schedule.isFollowUpOpen(today, cy.renewalDate)) {
         if (s.outcome != null) {
