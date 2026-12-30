@@ -29,6 +29,8 @@ class SettingsStore(private val context: Context) {
     private fun keyPicks(profile: String) = stringSetPreferencesKey(ProfileKey.settingName("pending_picks", profile))
 
     private fun keyReadAlerts(profile: String) = stringSetPreferencesKey(ProfileKey.settingName("read_alerts", profile))
+    private fun keyNickname(profile: String) = stringPreferencesKey(ProfileKey.settingName("nickname", profile))
+    private fun keyPhotoAt(profile: String) = longPreferencesKey(ProfileKey.settingName("photo_at", profile))
     private fun keyTrackFrom(profile: String) = longPreferencesKey(ProfileKey.settingName("track_from", profile))
 
     private fun defaultMode() =
@@ -56,6 +58,19 @@ class SettingsStore(private val context: Context) {
     /** ลบใน edit เดียว — กดเอาออกหลายอันติดกันเร็ว ๆ ต้องไม่เขียนทับกัน */
     suspend fun removePendingPick(profile: String, id: String) {
         context.dataStore.edit { it[keyPicks(profile)] = it[keyPicks(profile)].orEmpty() - id }
+    }
+
+    fun nickname(profile: String): Flow<String> = context.dataStore.data.map { it[keyNickname(profile)].orEmpty() }
+
+    suspend fun setNickname(profile: String, name: String) {
+        context.dataStore.edit { if (name.isEmpty()) it.remove(keyNickname(profile)) else it[keyNickname(profile)] = name }
+    }
+
+    /** เวลาที่ตั้งรูปล่าสุด (null = ไม่มีรูป) เปลี่ยนค่านี้เพื่อให้ทุกหน้าโหลดรูปใหม่ */
+    fun photoAt(profile: String): Flow<Long?> = context.dataStore.data.map { it[keyPhotoAt(profile)] }
+
+    suspend fun setPhotoAt(profile: String, millis: Long?) {
+        context.dataStore.edit { if (millis == null) it.remove(keyPhotoAt(profile)) else it[keyPhotoAt(profile)] = millis }
     }
 
     /** แจ้งเตือนในแอปที่เปิดอ่านแล้ว — เก็บเฉพาะรายการที่ยังแสดงอยู่ จึงไม่โตไปเรื่อย ๆ */
@@ -106,6 +121,7 @@ class SettingsStore(private val context: Context) {
         context.dataStore.edit {
             it.remove(keyOnboarded(profile)); it.remove(keyNotified(profile)); it.remove(keyPicks(profile))
             it.remove(keyTrackFrom(profile)); it.remove(keyReadAlerts(profile))
+            it.remove(keyNickname(profile)); it.remove(keyPhotoAt(profile))
             if (profile == ProfileKey.GUEST) it.remove(keyGuest)
         }
     }

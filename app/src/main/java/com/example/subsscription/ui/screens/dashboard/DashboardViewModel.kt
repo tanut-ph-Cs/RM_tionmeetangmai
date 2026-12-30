@@ -1,5 +1,6 @@
 package com.example.subsscription.ui.screens.dashboard
 
+import com.example.subsscription.data.UserCard
 import com.example.subsscription.data.ProfileSession
 import com.example.subsscription.data.Repository
 import com.example.subsscription.data.SettingsStore
@@ -25,6 +26,7 @@ class DashboardViewModel(
     /** เลขบนกระดิ่ง: เฉพาะที่ยังไม่ได้เปิดอ่าน */
     val unread: StateFlow<Int> = combine(repo.serviceRows(), profile.readAlerts) { r, read -> unreadCount(r, read) }.state(0)
     val researchMode: StateFlow<ResearchMode> = settings.researchMode.state(ResearchMode.HIDE_SCORE)
+    val userCard: StateFlow<UserCard> = profile.userCard.state(UserCard())
     val participant: StateFlow<ParticipantEntity?> = repo.participant.state(null)
     /** บริการที่เลือกไว้ตอนเริ่มต้นแต่ยังไม่ได้กรอกค่าใช้จ่าย */
     val pendingPicks: StateFlow<Set<String>> = profile.pendingPicks.state(emptySet())

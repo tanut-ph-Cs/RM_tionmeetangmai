@@ -1,5 +1,6 @@
 package com.example.subsscription.ui.screens.dashboard
 
+import com.example.subsscription.ui.components.UserAvatar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -83,6 +84,7 @@ fun DashboardScreen(
     val rows by vm.rows.collectAsStateWithLifecycle()
     val unread by vm.unread.collectAsStateWithLifecycle()
     val mode by vm.researchMode.collectAsStateWithLifecycle()
+    val card by vm.userCard.collectAsStateWithLifecycle()
     val participant by vm.participant.collectAsStateWithLifecycle()
     val picks by vm.pendingPicks.collectAsStateWithLifecycle()
     var hasAccess by remember { mutableStateOf(vm.hasUsageAccess()) }
@@ -120,11 +122,7 @@ fun DashboardScreen(
                 }
             }
             Spacer(Modifier.width(12.dp))
-            val initial = participant?.id?.takeIf { it != Repository.LOCAL_ID }?.take(1)?.uppercase() ?: "?"
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).background(c.accent).border(3.dp, c.lime, CircleShape).clickable(onClick = onProfile),
-                contentAlignment = Alignment.Center,
-            ) { Text(initial, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp) }
+            UserAvatar(card, participant, 48.dp, Modifier.clip(CircleShape).clickable(onClick = onProfile))
         }
 
         // การ์ดสรุปสีน้ำเงิน

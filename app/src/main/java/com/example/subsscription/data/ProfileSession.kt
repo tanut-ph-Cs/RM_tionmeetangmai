@@ -1,5 +1,8 @@
 package com.example.subsscription.data
 
+import com.example.subsscription.domain.Nickname
+import android.net.Uri
+import android.graphics.Bitmap
 import com.example.subsscription.domain.ProfileKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -21,9 +24,12 @@ sealed interface ProfileState {
     data class Active(val key: String) : ProfileState
 }
 
+/** ชื่อเล่นและรูปที่แสดงในแอป — แยกจากฐานข้อมูลวิจัย */
+data class UserCard(val nickname: String = "", val photo: Bitmap? = null)
+
 /** ผู้ใช้ปัจจุบัน และการตั้งค่าที่แยกตามผู้ใช้ (ผ่านขั้นเริ่มต้นหรือยัง, บริการที่เลือกไว้, ที่แจ้งเตือนแล้ว) */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ProfileSession(auth: AuthService, private val settings: SettingsStore, appScope: CoroutineScope) {
+class ProfileSession(auth: AuthService, private val settings: SettingsStore, private val photos: ProfilePhotos, appScope: CoroutineScope) {
 
     val state: StateFlow<ProfileState> = combine(auth.uid, settings.guest) { uid, guest ->
         ProfileKey.of(uid, guest)?.let { ProfileState.Active(it) } ?: ProfileState.SignedOut
@@ -43,6 +49,23 @@ class ProfileSession(auth: AuthService, private val settings: SettingsStore, app
     suspend fun awaitLeft(key: String) { state.first { it != ProfileState.Active(key) } }
 
     val pendingPicks: Flow<Set<String>> = observe(emptySet()) { settings.pendingPicks(it) }
+    val userCard: Flow<UserCard> = observe(UserCard()) { key ->
+        val photo = settings.photoAt(key).distinctUntilChanged().map { at -> if (at == null) null else photos.load(key) }
+        combine(settings.nickname(key).distinctUntilChanged(), photo) { name, bmp -> UserCard(name, bmp) }
+    }
+
+    suspend fun setNickname(raw: String) = settings.setNickname(requireKey(), Nickname.clean(raw))
+    suspend fun setPhoto(uri: Uri) {
+        val key = requireKey()
+        photos.save(key, uri)
+        settings.setPhotoAt(key, System.currentTimeMillis())
+    }
+    suspend fun removePhoto() {
+        val key = requireKey()
+        settings.setPhotoAt(key, null)
+        photos.delete(key)
+    }
+
     val readAlerts: Flow<Set<String>> = observe(emptySet()) { settings.readAlerts(it) }
     fun onboarded(key: String): Flow<Boolean> = settings.onboarded(key)
 

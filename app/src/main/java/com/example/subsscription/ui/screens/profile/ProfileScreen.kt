@@ -1,5 +1,6 @@
 package com.example.subsscription.ui.screens.profile
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -50,7 +51,7 @@ import com.example.subsscription.domain.ResearchMode
 import com.example.subsscription.domain.StudyConfig
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.subsscription.ui.AppViewModelFactory
-import com.example.subsscription.ui.components.ParticipantAvatar
+import com.example.subsscription.ui.components.UserAvatar
 import com.example.subsscription.ui.components.asDate
 import com.example.subsscription.ui.screens.auth.authErrorText
 import com.example.subsscription.ui.components.isResearch
@@ -96,19 +97,22 @@ fun ProfileScreen(
     var confirmDeleteAccount by remember { mutableStateOf(false) }
     var accountError by remember { mutableStateOf<com.example.subsscription.data.AuthError?>(null) }
     val email by vm.email.collectAsStateWithLifecycle()
+    val card by vm.userCard.collectAsStateWithLifecycle()
+    var editing by rememberSaveable { mutableStateOf(false) }
     val p = participant
 
     ScreenColumn(bottomSpace = FloatingBarSpace) {
         HeaderBack(stringResource(R.string.prof_title), null, onBack)
         HeroCard {
-            ParticipantAvatar(p, 84.dp)
+            UserAvatar(card, p, 84.dp)
             Spacer(Modifier.size(6.dp))
             Text(
-                if (p.isResearch()) p!!.id else stringResource(R.string.settings_not_participant),
+                card.nickname.ifEmpty { if (p.isResearch()) p!!.id else stringResource(R.string.settings_not_participant) },
                 color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold,
             )
             if (p.isResearch()) Text(stringResource(R.string.prof_since, p!!.consentResearchAt!!.asDate()), color = Color.White.copy(alpha = .85f))
         }
+        GhostButton(stringResource(R.string.prof_edit), { editing = true })
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatBox(stringResource(R.string.stat_services), "${rows.size}", Modifier.weight(1f))
             StatBox(stringResource(R.string.stat_per_cycle), stringResource(R.string.baht_format, rows.sumOf { it.monthlyCost }.money()), Modifier.weight(1f))
@@ -145,6 +149,7 @@ fun ProfileScreen(
         }
     }
 
+    if (editing) ProfileEditDialog(card, p, vm) { editing = false }
     if (confirmDeleteAccount) {
         AlertDialog(
             onDismissRequest = { confirmDeleteAccount = false },

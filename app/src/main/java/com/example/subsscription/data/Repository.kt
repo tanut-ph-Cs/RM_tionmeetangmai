@@ -75,6 +75,7 @@ class Repository(
     /** ฐานข้อมูลของผู้ใช้แต่ละคน (key จาก ProfileKey) */
     private val dbFor: (String) -> AppDatabase,
     private val deleteDbFile: (String) -> Unit,
+    private val deletePhoto: (String) -> Unit,
     private val settings: SettingsStore,
     private val usageReader: UsageStatsReader,
     val model: WorthModel?,
@@ -141,13 +142,14 @@ class Repository(
     suspend fun deleteAllData() {
         val key = profile.requireKey()
         dbFor(key).clearAllTables()
+        deletePhoto(key)
         settings.clearProfile(key)
     }
 
     /** หลังลบบัญชีสำเร็จ: ไม่มีใครล็อกอินกลับมาเปิดชุดข้อมูลนี้ได้อีก จึงต้องลบทิ้งไม่ให้ค้างในเครื่อง */
     suspend fun deleteProfileData(key: String) {
         profile.awaitLeft(key) // ให้ทุกหน้าเลิกอ่านชุดนี้ก่อน
-        withContext(Dispatchers.IO) { deleteDbFile(key) } // ลบทั้งไฟล์ ไม่เหลือเศษข้อมูลใน WAL
+        withContext(Dispatchers.IO) { deleteDbFile(key); deletePhoto(key) } // ลบทั้งไฟล์ ไม่เหลือเศษข้อมูลใน WAL
         settings.clearProfile(key)
     }
 

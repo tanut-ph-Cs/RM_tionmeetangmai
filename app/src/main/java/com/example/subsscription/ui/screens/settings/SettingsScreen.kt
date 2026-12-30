@@ -51,7 +51,7 @@ import com.example.subsscription.domain.ResearchMode
 import com.example.subsscription.domain.StudyConfig
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.subsscription.ui.AppViewModelFactory
-import com.example.subsscription.ui.components.ParticipantAvatar
+import com.example.subsscription.ui.components.UserAvatar
 import com.example.subsscription.ui.components.asDate
 import com.example.subsscription.ui.components.isResearch
 import com.example.subsscription.ui.common.rememberEnableNotifications
@@ -83,6 +83,7 @@ import java.time.ZoneId
 fun SettingsScreen(onBack: () -> Unit, onProfile: () -> Unit, vm: SettingsViewModel = viewModel(factory = AppViewModelFactory)) {
     val context = LocalContext.current
     val c = Ws.colors
+    val card by vm.userCard.collectAsStateWithLifecycle()
     val participant by vm.participant.collectAsStateWithLifecycle()
     val mode by vm.researchMode.collectAsStateWithLifecycle()
     val theme by vm.theme.collectAsStateWithLifecycle()
@@ -101,14 +102,14 @@ fun SettingsScreen(onBack: () -> Unit, onProfile: () -> Unit, vm: SettingsViewMo
         // แถวโปรไฟล์ → ข้อมูลผู้เข้าร่วม
         WsBox(onClick = onProfile, padding = 16.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ParticipantAvatar(participant, 56.dp)
+                UserAvatar(card, participant, 56.dp)
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     val p = participant
                     if (p.isResearch()) {
-                        Text(p!!.id, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = c.fg)
-                        TinyLabel(stringResource(R.string.settings_consent_at, p.consentResearchAt!!.asDate()))
+                        Text(card.nickname.ifEmpty { p!!.id }, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = c.fg)
+                        TinyLabel(stringResource(R.string.settings_consent_at, p!!.consentResearchAt!!.asDate()))
                     } else {
-                        Text(stringResource(R.string.settings_not_participant), fontWeight = FontWeight.Bold, color = c.fg)
+                        Text(card.nickname.ifEmpty { stringResource(R.string.settings_not_participant) }, fontWeight = FontWeight.Bold, color = c.fg)
                         TinyLabel(stringResource(R.string.settings_profile_none))
                     }
                 }

@@ -1,5 +1,6 @@
 package com.example.subsscription
 
+import com.example.subsscription.data.ProfilePhotos
 import android.app.Application
 import com.example.subsscription.data.AuthService
 import com.example.subsscription.data.ExchangeRates
@@ -37,7 +38,8 @@ class AppContainer(app: Application) {
     val images = ImageTextReader(app)
     val rates = ExchangeRates()
     val gmail: GmailReader = GoogleGmailReader(app)
-    val profile = ProfileSession(auth, settings, appScope)
+    private val photos = ProfilePhotos(app)
+    val profile = ProfileSession(auth, settings, photos, appScope)
     private val databases = ConcurrentHashMap<String, AppDatabase>()
     val repository = Repository(
         profile = profile,
@@ -46,6 +48,7 @@ class AppContainer(app: Application) {
             databases.remove(key)?.close()
             app.deleteDatabase(ProfileKey.databaseName(key))
         },
+        deletePhoto = photos::delete,
         settings = settings,
         usageReader = usageReader,
         model = ModelLoader.load(app),

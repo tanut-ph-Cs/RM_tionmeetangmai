@@ -468,7 +468,7 @@
     <string name="sum_hero_sub">จาก %1$d รอบบิล · %2$d บริการ</string>
     <string name="sum_sec_history">ประวัติรอบบิล</string>
     <string name="sum_item_sub">รอบที่ %1$d · %2$s – %3$s</string>
-    <string name="prof_title">ข้อมูลผู้เข้าร่วม</string>
+    <string name="prof_title">โปรไฟล์</string>
     <string name="prof_since">ยินยอมเข้าร่วมเมื่อ %1$s</string>
     <string name="stat_services">บริการ</string>
     <string name="stat_per_cycle">เฉลี่ย/เดือน</string>
@@ -508,6 +508,13 @@
     <string name="auth_err_mismatch">รหัสผ่านทั้งสองช่องไม่ตรงกัน</string>
     <string name="auth_err_too_many">ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่</string>
     <string name="auth_busy">กำลังดำเนินการ…</string>
+    <string name="prof_edit">แก้ไขชื่อเล่นและรูป</string>
+    <string name="prof_nickname">ชื่อเล่น (ไม่บังคับ)</string>
+    <string name="prof_pick_photo">เลือกรูปจากเครื่อง</string>
+    <string name="prof_remove_photo">เอารูปออก</string>
+    <string name="prof_photo_failed">เปิดรูปนี้ไม่ได้ ลองเลือกรูปอื่น</string>
+    <string name="prof_photo_desc">รูปโปรไฟล์</string>
+    <string name="prof_edit_note">เก็บในมือถือเครื่องนี้เท่านั้น ไม่รวมกับข้อมูลวิจัย ซึ่งใช้รหัสผู้เข้าร่วมแทนชื่อ</string>
     <string name="prof_account">บัญชี</string>
     <string name="prof_guest">ยังไม่ได้เข้าสู่ระบบ (โหมดทดลอง)</string>
     <string name="prof_signin">เข้าสู่ระบบ / สมัครสมาชิก</string>
