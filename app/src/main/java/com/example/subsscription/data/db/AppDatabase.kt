@@ -115,13 +115,21 @@ interface ScoreDao {
     suspend fun upsert(s: ScoreResultEntity)
 }
 
+@Dao
+interface StorageDao {
+    @Query("SELECT * FROM storage_usage WHERE cycleId = :cycleId")
+    fun observeForCycle(cycleId: Long): Flow<StorageUsageEntity?>
+
+    @Upsert suspend fun upsert(s: StorageUsageEntity)
+}
+
 @Database(
     entities = [
         ParticipantEntity::class, ServiceEntity::class, BillingCycleEntity::class,
         UsageRecordEntity::class, ValueSurveyEntity::class, RenewalOutcomeEntity::class,
-        ScoreResultEntity::class,
+        ScoreResultEntity::class, StorageUsageEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -133,10 +141,22 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun surveyDao(): SurveyDao
     abstract fun outcomeDao(): OutcomeDao
     abstract fun scoreDao(): ScoreDao
+    abstract fun storageDao(): StorageDao
 
     companion object {
         fun build(context: Context, name: String): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_1_2).build()
+            Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
+
+        /** v3: เพิ่มตารางพื้นที่จัดเก็บ ไม่แตะข้อมูลเดิม */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `storage_usage` (`cycleId` INTEGER NOT NULL, `planGb` REAL NOT NULL, " +
+                        "`usedGb` REAL NOT NULL, `source` TEXT NOT NULL, `recordedAt` INTEGER NOT NULL, PRIMARY KEY(`cycleId`), " +
+                        "FOREIGN KEY(`cycleId`) REFERENCES `billing_cycle`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+            }
+        }
 
         /** v2: เก็บยอดเงินต่างประเทศและอัตราที่ใช้แปลง — ข้อมูลเดิมทั้งหมดเป็นบาทอยู่แล้ว จึงเป็น null */
         private val MIGRATION_1_2 = object : Migration(1, 2) {

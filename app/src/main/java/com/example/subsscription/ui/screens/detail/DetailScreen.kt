@@ -1,5 +1,6 @@
 package com.example.subsscription.ui.screens.detail
 
+import com.example.subsscription.domain.ServiceCategory
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -140,6 +141,8 @@ fun DetailScreen(
         }
 
         ProtocolCards(s, cycle, onSurvey, onFollowUp, onNextCycle = { vm.nextCycle(s.service.id, it) })
+
+        if (s.service.category == ServiceCategory.STORAGE) StorageCard(s, cycle, mode, vm)
 
         if (!yearly) UsageCard(
             s, cycle,

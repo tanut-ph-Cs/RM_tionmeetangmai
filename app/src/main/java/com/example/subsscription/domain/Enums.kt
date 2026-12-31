@@ -37,3 +37,6 @@ enum class ScoreReason {
 }
 
 enum class ResearchMode { HIDE_SCORE, SHOW_SCORE }
+
+/** ที่มาของตัวเลขพื้นที่จัดเก็บ */
+enum class StorageSource { MANUAL, GOOGLE_API }

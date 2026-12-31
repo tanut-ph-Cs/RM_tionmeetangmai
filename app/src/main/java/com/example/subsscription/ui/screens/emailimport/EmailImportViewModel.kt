@@ -4,9 +4,9 @@ import android.content.Intent
 import com.example.subsscription.data.CycleForm
 import com.example.subsscription.data.BahtRate
 import com.example.subsscription.data.ExchangeRates
-import com.example.subsscription.data.GmailAccess
-import com.example.subsscription.data.GmailError
-import com.example.subsscription.data.GmailException
+import com.example.subsscription.data.GoogleAccess
+import com.example.subsscription.data.GoogleError
+import com.example.subsscription.data.GoogleException
 import com.example.subsscription.data.GmailReader
 import com.example.subsscription.data.ProfileSession
 import com.example.subsscription.data.Repository
@@ -56,7 +56,7 @@ data class EmailImportState(
     /** null = ยังไม่ได้ค้น */
     val results: List<FoundItem>? = null,
     val notFound: List<String> = emptyList(),
-    val error: GmailError? = null,
+    val error: GoogleError? = null,
     val saving: Boolean = false,
 ) {
     val toAdd get() = results.orEmpty().filter { it.selected }
@@ -91,8 +91,8 @@ class EmailImportViewModel(
     fun searchAgain() = _state.update { it.copy(results = null, notFound = emptyList(), error = null) }
 
     /** @param onConsent เปิดหน้าขออนุญาตของ Google (ครั้งแรกของแต่ละบัญชี) */
-    fun start(accountName: String, onConsent: (GmailAccess.NeedsConsent) -> Unit) = run { search(gmail.requestAccess(accountName), onConsent) }
-    fun consentResult(data: Intent?) = run { search(gmail.accessFromConsent(data)) { throw GmailException(GmailError.DENIED) } }
+    fun start(accountName: String, onConsent: (GoogleAccess.NeedsConsent) -> Unit) = run { search(gmail.requestAccess(accountName), onConsent) }
+    fun consentResult(data: Intent?) = run { search(gmail.accessFromConsent(data)) { throw GoogleException(GoogleError.DENIED) } }
 
     private fun run(block: suspend () -> Unit) {
         if (job?.isActive == true) return
@@ -100,7 +100,7 @@ class EmailImportViewModel(
         job = viewModelScope.launch {
             try {
                 block()
-            } catch (e: GmailException) {
+            } catch (e: GoogleException) {
                 _state.update { it.copy(error = e.error) }
             } finally {
                 _state.update { it.copy(searching = null) }
@@ -108,9 +108,9 @@ class EmailImportViewModel(
         }
     }
 
-    private suspend fun search(access: GmailAccess, onConsent: (GmailAccess.NeedsConsent) -> Unit) = when (access) {
-        is GmailAccess.NeedsConsent -> onConsent(access)
-        is GmailAccess.Granted -> {
+    private suspend fun search(access: GoogleAccess, onConsent: (GoogleAccess.NeedsConsent) -> Unit) = when (access) {
+        is GoogleAccess.NeedsConsent -> onConsent(access)
+        is GoogleAccess.Granted -> {
             val found = mutableListOf<FoundItem>()
             val missing = mutableListOf<String>()
             val s = _state.value

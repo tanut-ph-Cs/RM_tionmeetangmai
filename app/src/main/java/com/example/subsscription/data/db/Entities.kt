@@ -1,5 +1,7 @@
 package com.example.subsscription.data.db
 
+import com.example.subsscription.domain.StorageUsage
+import com.example.subsscription.domain.StorageSource
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -150,3 +152,21 @@ data class ScoreResultEntity(
     val hoursUsed: Double?,
     val computedAt: Long,
 )
+
+/** พื้นที่จัดเก็บของรอบบิล (ค่าล่าสุดค่าเดียวต่อรอบ) — ข้อมูลประกอบ ยังไม่ใช้คำนวณคะแนน */
+@Entity(
+    tableName = "storage_usage",
+    foreignKeys = [ForeignKey(
+        entity = BillingCycleEntity::class, parentColumns = ["id"], childColumns = ["cycleId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+)
+data class StorageUsageEntity(
+    @PrimaryKey val cycleId: Long,
+    val planGb: Double,
+    val usedGb: Double,
+    val source: StorageSource,
+    val recordedAt: Long,
+) {
+    fun usage() = StorageUsage(planGb, usedGb)
+}

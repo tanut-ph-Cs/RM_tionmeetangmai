@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.subsscription.R
-import com.example.subsscription.data.GmailError
+import com.example.subsscription.data.GoogleError
 import com.example.subsscription.domain.BillingPeriod
 import com.example.subsscription.ui.AppViewModelFactory
 import com.example.subsscription.ui.components.CheckRow
@@ -113,13 +113,13 @@ private fun Results(s: EmailImportState, onEdit: (FoundItem) -> Unit) {
 }
 
 @Composable
-private fun ErrorText(e: GmailError?) {
+private fun ErrorText(e: GoogleError?) {
     e ?: return
     Text(
         stringResource(when (e) {
-            GmailError.NOT_SET_UP -> R.string.email_err_setup
-            GmailError.DENIED -> R.string.email_err_denied
-            GmailError.NETWORK -> R.string.auth_err_network
+            GoogleError.NOT_SET_UP -> R.string.email_err_setup
+            GoogleError.DENIED -> R.string.email_err_denied
+            GoogleError.NETWORK, GoogleError.NO_LIMIT -> R.string.auth_err_network
         }),
         color = Ws.colors.bad, style = MaterialTheme.typography.bodySmall,
     )

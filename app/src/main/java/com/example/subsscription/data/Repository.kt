@@ -1,5 +1,8 @@
 package com.example.subsscription.data
 
+import com.example.subsscription.domain.StorageUsage
+import com.example.subsscription.domain.StorageSource
+import com.example.subsscription.data.db.StorageUsageEntity
 import com.example.subsscription.data.db.AppDatabase
 import com.example.subsscription.data.db.BillingCycleEntity
 import com.example.subsscription.data.db.ParticipantEntity
@@ -91,6 +94,7 @@ class Repository(
     fun service(id: Long): Flow<ServiceEntity?> = observe(null) { it.serviceDao().observe(id) }
     fun cyclesFor(serviceId: Long): Flow<List<BillingCycleEntity>> = observe(emptyList()) { it.cycleDao().observeForService(serviceId) }
     fun usageFor(cycleId: Long): Flow<List<UsageRecordEntity>> = observe(emptyList()) { it.usageDao().observeForCycle(cycleId) }
+    fun storageFor(cycleId: Long): Flow<StorageUsageEntity?> = observe(null) { it.storageDao().observeForCycle(cycleId) }
     suspend fun getService(id: Long) = db().serviceDao().get(id)
     suspend fun getCycle(id: Long) = db().cycleDao().get(id)
     suspend fun latestCycle(serviceId: Long) = db().cycleDao().latestForService(serviceId)
@@ -232,6 +236,10 @@ class Repository(
             )
         )
     }
+
+    /** บันทึกทับค่าเดิมของรอบนี้ */
+    suspend fun saveStorage(cycleId: Long, u: StorageUsage, source: StorageSource) =
+        db().storageDao().upsert(StorageUsageEntity(cycleId, u.planGb, u.usedGb, source, System.currentTimeMillis()))
 
     suspend fun setConfirmedNoUsage(cycleId: Long, value: Boolean) {
         val db = db()

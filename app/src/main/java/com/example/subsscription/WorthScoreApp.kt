@@ -1,5 +1,6 @@
 package com.example.subsscription
 
+import com.example.subsscription.data.DriveQuotaReader
 import com.example.subsscription.data.ProfilePhotos
 import android.app.Application
 import com.example.subsscription.data.AuthService
@@ -39,6 +40,7 @@ class AppContainer(app: Application) {
     val rates = ExchangeRates()
     val gmail: GmailReader = GoogleGmailReader(app)
     private val photos = ProfilePhotos(app)
+    val driveQuota = DriveQuotaReader(app)
     val profile = ProfileSession(auth, settings, photos, appScope)
     private val databases = ConcurrentHashMap<String, AppDatabase>()
     val repository = Repository(

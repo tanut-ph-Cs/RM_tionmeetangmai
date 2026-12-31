@@ -21,6 +21,13 @@ Kotlin · Jetpack Compose · Room · WorkManager · Android 10 ขึ้นไ�
 - SHA-1 ของเครื่องนั้นเป็น Android client (ดูได้จาก Gradle task `signingReport`)
 - บัญชี Gmail ที่จะใช้ ใน Test users
 
+### ถ้าต้องการดึงพื้นที่จัดเก็บจาก Google Drive
+
+ใช้ Android client และ Test users ชุดเดียวกับ Gmail แล้วทำเพิ่มในโปรเจกต์ Google Cloud เดิม
+
+- เปิดใช้ Google Drive API
+- เพิ่ม scope `https://www.googleapis.com/auth/drive.appdata` ในหน้า Data Access
+
 ## Branch
 
 | branch | ใช้ทำอะไร |

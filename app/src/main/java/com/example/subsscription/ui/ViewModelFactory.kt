@@ -35,7 +35,7 @@ val AppViewModelFactory: ViewModelProvider.Factory = viewModelFactory {
     initializer { container().run { AllServicesViewModel(repository, appScope) } }
     initializer { container().run { SummaryViewModel(repository, appScope) } }
     initializer { container().run { TrendViewModel(repository, appScope) } }
-    initializer { container().run { DetailViewModel(repository, settings, appScope) } }
+    initializer { container().run { DetailViewModel(repository, settings, driveQuota, appScope) } }
     initializer { container().run { EditServiceViewModel(repository, profile, installed, images, rates, appScope) } }
     initializer { container().run { EmailImportViewModel(repository, profile, installed, gmail, rates, appScope) } }
     initializer { container().run { SurveyViewModel(repository, appScope) } }
