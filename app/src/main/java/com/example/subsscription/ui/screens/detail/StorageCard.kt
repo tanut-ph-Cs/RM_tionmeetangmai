@@ -1,8 +1,5 @@
 package com.example.subsscription.ui.screens.detail
 
-import com.example.subsscription.ui.components.PillKind
-import com.example.subsscription.ui.components.Pill
-import com.example.subsscription.domain.StorageFit
 import com.example.subsscription.domain.ResearchMode
 import com.example.subsscription.domain.BillingPeriod
 import android.accounts.AccountManager
@@ -47,9 +44,8 @@ import java.math.RoundingMode
 
 /** พื้นที่จัดเก็บของรอบบิลนี้ — ดึงจากบัญชี Google (เฉพาะ Google One / Drive) หรือกรอกเอง */
 @Composable
-internal fun StorageCard(s: DetailState, cy: BillingCycleEntity, mode: ResearchMode, vm: DetailViewModel) {
+internal fun StorageCard(s: DetailState, cy: BillingCycleEntity, mode: ResearchMode, vm: DetailViewModel, onEdit: () -> Unit) {
     val fetch by vm.storageFetch.collectAsStateWithLifecycle()
-    var editing by rememberSaveable { mutableStateOf(false) }
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) vm.storageConsentResult(cy.id, r.data)
     }
@@ -72,30 +68,11 @@ internal fun StorageCard(s: DetailState, cy: BillingCycleEntity, mode: ResearchM
             val u = saved.usage()
             val free = StorageUsage.freeGb(s.service.packageName)
             val perGb = u.bahtPerGb(cy.amountPaidByUser / s.service.billingCycle.months)
-            if (showFit) {
-                val fit = u.fit(free)
-                Pill(
-                    stringResource(when (fit) {
-                        StorageFit.FREE_IS_ENOUGH -> R.string.storage_fit_free
-                        StorageFit.TOO_BIG -> R.string.storage_fit_big
-                        StorageFit.GOOD -> R.string.storage_fit_good
-                        StorageFit.ALMOST_FULL -> R.string.storage_fit_full
-                    }),
-                    when (fit) {
-                        StorageFit.FREE_IS_ENOUGH -> PillKind.BAD
-                        StorageFit.TOO_BIG, StorageFit.ALMOST_FULL -> PillKind.WARN
-                        StorageFit.GOOD -> PillKind.GOOD
-                    },
-                )
-                Text(
-                    when (fit) {
-                        StorageFit.FREE_IS_ENOUGH -> stringResource(R.string.storage_fit_free_why, (free ?: 0.0).hours())
-                        StorageFit.TOO_BIG -> stringResource(R.string.storage_fit_big_why)
-                        StorageFit.GOOD -> stringResource(R.string.storage_fit_good_why)
-                        StorageFit.ALMOST_FULL -> stringResource(R.string.storage_fit_full_why)
-                    },
-                    color = Ws.colors.fg, style = MaterialTheme.typography.bodyMedium,
-                )
+            // รายปีแสดงผลสรุปในมาตรวัดด้านบนแล้ว
+            if (yearly) Unit
+            else if (showFit) {
+                FitPill(u.fit(free))
+                FitReason(u.fit(free), free)
             } else TinyLabel(stringResource(if (mode == ResearchMode.HIDE_SCORE) R.string.storage_fit_hidden else R.string.storage_fit_after_survey))
             Column {
                 KeyValueRow(stringResource(R.string.storage_used), stringResource(R.string.storage_used_of, u.usedGb.hours(), u.planGb.hours(), u.percent.hours()))
@@ -125,15 +102,13 @@ internal fun StorageCard(s: DetailState, cy: BillingCycleEntity, mode: ResearchM
                 enabled = !fetch.busy,
             )
         }
-        GhostButton(stringResource(R.string.storage_manual), { editing = true }, enabled = !fetch.busy)
+        GhostButton(stringResource(R.string.storage_manual), onEdit, enabled = !fetch.busy)
         if (canFetch) TinyLabel(stringResource(R.string.storage_privacy))
     }
-
-    if (editing) StorageDialog(saved, onDismiss = { editing = false }) { vm.saveStorage(cy.id, it); editing = false }
 }
 
 @Composable
-private fun StorageDialog(saved: StorageUsageEntity?, onDismiss: () -> Unit, onSave: (StorageUsage) -> Unit) {
+internal fun StorageDialog(saved: StorageUsageEntity?, onDismiss: () -> Unit, onSave: (StorageUsage) -> Unit) {
     var plan by rememberSaveable { mutableStateOf(saved?.planGb?.field().orEmpty()) }
     var used by rememberSaveable { mutableStateOf(saved?.usedGb?.field().orEmpty()) }
     val value = StorageUsage.parse(plan, used)

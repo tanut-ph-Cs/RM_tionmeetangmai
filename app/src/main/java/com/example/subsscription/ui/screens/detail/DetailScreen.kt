@@ -1,5 +1,6 @@
 package com.example.subsscription.ui.screens.detail
 
+import com.example.subsscription.domain.StorageUsage
 import com.example.subsscription.domain.ServiceCategory
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -97,6 +98,7 @@ fun DetailScreen(
     val mode by vm.researchMode.collectAsStateWithLifecycle()
     var showManual by rememberSaveable { mutableStateOf(false) }
     var showPhoneDays by rememberSaveable { mutableStateOf(false) }
+    var showStorage by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -120,7 +122,9 @@ fun DetailScreen(
         if (cycle == null) return@ScreenColumn
 
         val yearly = s.service.billingCycle == BillingPeriod.YEARLY
-        if (yearly) TinyLabel(stringResource(R.string.edit_yearly_note)) else s.score?.let { score ->
+        val yearlyStorage = yearly && s.service.category == ServiceCategory.STORAGE
+        if (yearlyStorage) StorageGaugeCard(s.storage?.usage(), StorageUsage.freeGb(s.service.packageName)) { showStorage = true }
+        else if (yearly) TinyLabel(stringResource(R.string.edit_yearly_note)) else s.score?.let { score ->
             // บันทึกผลคำนวณเมื่อถึงจุดประเมินแล้ว (เก็บ raw + modelVersion เสมอ)
             LaunchedEffect(cycle.id, score.status, score.reason, score.rawPrediction) {
                 if (!s.today.isBefore(Schedule.evaluationPoint(cycle.renewalDate))) vm.persistScore(cycle.id, score)
@@ -130,6 +134,8 @@ fun DetailScreen(
 
         val summary = s.score?.usage
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (yearlyStorage) StatBox(stringResource(R.string.storage_used),
+                s.storage?.let { stringResource(R.string.storage_gb, it.usedGb.hours()) } ?: stringResource(R.string.gauge_none), Modifier.weight(1f))
             if (yearly) StatBox(stringResource(R.string.stat_monthly_avg), stringResource(R.string.baht_format, (cycle.amountPaidByUser / 12).money()), Modifier.weight(1f))
             else StatBox(stringResource(R.string.stat_hours), stringResource(R.string.hours_format, (summary?.hours ?: 0.0).hours()), Modifier.weight(1f))
             if (!yearly) StatBox(stringResource(R.string.stat_coverage), "${summary?.coveredDays ?: 0}/${summary?.totalDays ?: 0}", Modifier.weight(1f))
@@ -142,7 +148,7 @@ fun DetailScreen(
 
         ProtocolCards(s, cycle, onSurvey, onFollowUp, onNextCycle = { vm.nextCycle(s.service.id, it) })
 
-        if (s.service.category == ServiceCategory.STORAGE) StorageCard(s, cycle, mode, vm)
+        if (s.service.category == ServiceCategory.STORAGE) StorageCard(s, cycle, mode, vm) { showStorage = true }
 
         if (!yearly) UsageCard(
             s, cycle,
@@ -155,7 +161,16 @@ fun DetailScreen(
 
         if (!yearly) s.score?.let { WhyCard(it, cycle, showModel = mode == ResearchMode.SHOW_SCORE && s.survey != null) }
 
+        if (yearlyStorage) TinyLabel(stringResource(R.string.edit_yearly_note))
         GhostButton(stringResource(R.string.action_edit), onEdit)
+    }
+
+    if (showStorage) {
+        state?.let { s ->
+            s.current?.let { cy ->
+                StorageDialog(s.storage, onDismiss = { showStorage = false }) { vm.saveStorage(cy.id, it); showStorage = false }
+            }
+        }
     }
 
     if (showPhoneDays) {

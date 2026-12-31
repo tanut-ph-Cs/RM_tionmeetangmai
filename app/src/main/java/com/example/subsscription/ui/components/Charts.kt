@@ -64,9 +64,9 @@ fun RingBadge(fraction: Float, text: String, description: String, size: Dp = 52.
     }
 }
 
-/** มาตรวัดวงแหวนใหญ่ (สเกล 1–7) value = null → วาดเฉพาะราง */
+/** มาตรวัดวงแหวนใหญ่ (ค่าเริ่มต้นเป็นสเกล 1–7) value = null → วาดเฉพาะราง */
 @Composable
-fun BigRingGauge(value: Double?, centerText: String, label: String, description: String, min: Double = 1.0, max: Double = 7.0) {
+fun BigRingGauge(value: Double?, centerText: String, label: String, description: String, min: Double = 1.0, max: Double = 7.0, unit: String = "/7") {
     val c = Ws.colors
     Box(
         Modifier.widthIn(max = 230.dp).fillMaxWidth().aspectRatio(1f).semantics { contentDescription = description },
@@ -89,7 +89,7 @@ fun BigRingGauge(value: Double?, centerText: String, label: String, description:
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(centerText, fontFamily = NumberFont, fontSize = 60.sp, fontWeight = FontWeight.ExtraBold, color = c.fg, lineHeight = 62.sp)
-                if (value != null) Text("/7", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = c.muted, modifier = Modifier.padding(bottom = 10.dp))
+                if (value != null) Text(unit, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = c.muted, modifier = Modifier.padding(bottom = 10.dp))
             }
             Text(label, style = MaterialTheme.typography.bodySmall, color = c.muted, textAlign = TextAlign.Center)
         }

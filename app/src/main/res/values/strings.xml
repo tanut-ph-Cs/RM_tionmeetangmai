@@ -77,7 +77,7 @@
     <string name="edit_period">รอบบิล</string>
     <string name="period_monthly">รายเดือน</string>
     <string name="period_yearly">รายปี</string>
-    <string name="edit_yearly_note">รายปี: บันทึกและแจ้งเตือนได้ แต่ไม่นับในการศึกษา จึงไม่มีแบบประเมิน คะแนน และการนับเวลาใช้งาน</string>
+    <string name="edit_yearly_note">รายปี: บันทึกและแจ้งเตือนได้ แต่ไม่นับในการศึกษา จึงไม่มีแบบประเมิน Worth Score และการนับเวลาใช้งาน</string>
     <string name="edit_currency">สกุลเงินที่จ่าย</string>
     <string name="fx_amount_label">ยอดที่จ่าย (%1$s)</string>
     <string name="fx_rate_label">อัตรา: 1 %1$s = กี่บาท</string>
@@ -538,6 +538,10 @@
     <string name="storage_used_of">%1$s / %2$s GB (%3$s%%)</string>
     <string name="storage_above_free">เกินโควตาฟรี %1$s GB</string>
     <string name="storage_empty_yearly">ใส่ขนาดแพ็กกับพื้นที่ที่ใช้ แล้วแอปจะสรุปให้ว่าคุ้มพื้นที่ไหม</string>
+    <string name="storage_gauge_label">ใช้พื้นที่ของแพ็ก</string>
+    <string name="storage_gauge_empty">ยังไม่มีข้อมูลพื้นที่</string>
+    <string name="storage_gauge_desc">ใช้พื้นที่ไป %1$s เปอร์เซ็นต์ของแพ็ก</string>
+    <string name="storage_gauge_note">ดูจากพื้นที่ที่ใช้เทียบกับขนาดแพ็ก ไม่ใช่ Worth Score ของงานวิจัย</string>
     <string name="storage_fit_free">อาจไม่ต้องจ่าย</string>
     <string name="storage_fit_big">แพ็กใหญ่เกินที่ใช้</string>
     <string name="storage_fit_good">คุ้มพื้นที่</string>

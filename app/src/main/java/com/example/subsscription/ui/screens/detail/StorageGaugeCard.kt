@@ -1,0 +1,83 @@
+package com.example.subsscription.ui.screens.detail
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.example.subsscription.R
+import com.example.subsscription.domain.StorageFit
+import com.example.subsscription.domain.StorageUsage
+import com.example.subsscription.ui.components.BigRingGauge
+import com.example.subsscription.ui.components.CtaButton
+import com.example.subsscription.ui.components.Pill
+import com.example.subsscription.ui.components.PillKind
+import com.example.subsscription.ui.components.SegmentDots
+import com.example.subsscription.ui.components.TinyLabel
+import com.example.subsscription.ui.components.WsBox
+import com.example.subsscription.ui.hours
+import com.example.subsscription.ui.theme.Ws
+
+/**
+ * มาตรวัดความคุ้มค่าด้านพื้นที่ของแพ็กรายปี (ไม่อยู่ในการศึกษา จึงไม่มี Worth Score)
+ * หน้าตาเดียวกับ GaugeCard แต่วงแหวนคือ % ของแพ็กที่ใช้ ไม่ใช่คะแนน 1–7
+ */
+@Composable
+internal fun StorageGaugeCard(u: StorageUsage?, freeGb: Double?, onEdit: () -> Unit) {
+    WsBox(padding = 22.dp, spacing = 14.dp) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            val label = stringResource(R.string.storage_gauge_label)
+            if (u == null) {
+                BigRingGauge(null, stringResource(R.string.gauge_none), label, label)
+                SegmentDots(null)
+                Pill(stringResource(R.string.storage_gauge_empty), PillKind.OFF)
+            } else {
+                val percent = u.percent.toInt().toString()
+                BigRingGauge(u.percent, percent, label, stringResource(R.string.storage_gauge_desc, percent), min = 0.0, max = 100.0, unit = "%")
+                SegmentDots(u.level())
+                FitPill(u.fit(freeGb))
+            }
+        }
+        if (u == null) {
+            Text(stringResource(R.string.storage_empty_yearly), style = MaterialTheme.typography.bodyMedium, color = Ws.colors.muted)
+            CtaButton(stringResource(R.string.storage_manual), onEdit)
+        } else {
+            FitReason(u.fit(freeGb), freeGb)
+            TinyLabel(stringResource(R.string.storage_gauge_note))
+        }
+    }
+}
+
+@Composable
+internal fun FitPill(fit: StorageFit) = Pill(
+    stringResource(fit.label()),
+    when (fit) {
+        StorageFit.FREE_IS_ENOUGH -> PillKind.BAD
+        StorageFit.TOO_BIG, StorageFit.ALMOST_FULL -> PillKind.WARN
+        StorageFit.GOOD -> PillKind.GOOD
+    },
+)
+
+@StringRes private fun StorageFit.label() = when (this) {
+    StorageFit.FREE_IS_ENOUGH -> R.string.storage_fit_free
+    StorageFit.TOO_BIG -> R.string.storage_fit_big
+    StorageFit.GOOD -> R.string.storage_fit_good
+    StorageFit.ALMOST_FULL -> R.string.storage_fit_full
+}
+
+@Composable
+internal fun FitReason(fit: StorageFit, freeGb: Double?) = Text(
+    when (fit) {
+        StorageFit.FREE_IS_ENOUGH -> stringResource(R.string.storage_fit_free_why, (freeGb ?: 0.0).hours())
+        StorageFit.TOO_BIG -> stringResource(R.string.storage_fit_big_why)
+        StorageFit.GOOD -> stringResource(R.string.storage_fit_good_why)
+        StorageFit.ALMOST_FULL -> stringResource(R.string.storage_fit_full_why)
+    },
+    color = Ws.colors.fg, style = MaterialTheme.typography.bodyMedium,
+)

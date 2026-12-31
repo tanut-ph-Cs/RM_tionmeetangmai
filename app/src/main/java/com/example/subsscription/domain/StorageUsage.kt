@@ -1,5 +1,6 @@
 package com.example.subsscription.domain
 
+import kotlin.math.ceil
 import kotlin.math.max
 
 /** สรุปว่าขนาดแพ็กเหมาะกับที่ใช้ไหม — เป็นกติกาง่าย ๆ ไม่ใช่ Worth Score จากโมเดลวิจัย */
@@ -11,6 +12,9 @@ enum class StorageFit { FREE_IS_ENOUGH, TOO_BIG, GOOD, ALMOST_FULL }
  */
 data class StorageUsage(val planGb: Double, val usedGb: Double) {
     val percent: Double get() = usedGb / planGb * 100
+
+    /** ระดับการใช้พื้นที่ 1–7 ช่อง (ใช้ไป 0 = 0 ช่อง) */
+    fun level(): Int = ceil(percent / 100 * 7).toInt().coerceIn(0, 7)
 
     /** ส่วนที่เกินโควตาฟรี (0 = ใช้แบบฟรีก็พอ) */
     fun aboveFree(freeGb: Double): Double = max(0.0, usedGb - freeGb)

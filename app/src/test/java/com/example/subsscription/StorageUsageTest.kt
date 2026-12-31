@@ -38,6 +38,13 @@ class StorageUsageTest {
         assertEquals(StorageFit.ALMOST_FULL, fit(120.0))
     }
 
+    @Test fun level_fillsSevenSteps() {
+        assertEquals(0, StorageUsage(100.0, 0.0).level())
+        assertEquals(1, StorageUsage(100.0, 1.0).level())
+        assertEquals(5, StorageUsage(100.0, 60.0).level())
+        assertEquals(7, StorageUsage(100.0, 130.0).level())
+    }
+
     @Test fun parse_rejectsBadInput() {
         assertEquals(StorageUsage(2048.0, 60.5), StorageUsage.parse(" 2,048 ", "60.5"))
         assertEquals(StorageUsage(15.0, 16.0), StorageUsage.parse("15", "16"))
