@@ -8,7 +8,8 @@ data class CatalogService(
     val id: String,
     val displayName: String,
     val category: ServiceCategory,
-    val packageName: String,
+    /** null = ไม่มีแอป Android จึงนับเวลาใช้งานอัตโนมัติไม่ได้ */
+    val packageName: String?,
     val aliases: List<String> = emptyList(),
 )
 
@@ -31,6 +32,9 @@ object ServiceCatalog {
         CatalogService("m365", "Microsoft 365", ServiceCategory.STORAGE, "com.microsoft.office.officehubrow",
             listOf("office 365")),
         CatalogService("onedrive", "OneDrive", ServiceCategory.STORAGE, "com.microsoft.skydrive"),
+        // ไม่ใส่ "icloud" เฉย ๆ เป็นชื่ออื่น เพราะท้ายใบเสร็จ Apple ของบริการอื่นอาจมีคำนี้
+        CatalogService("icloud", "iCloud+", ServiceCategory.STORAGE, null,
+            listOf("icloud storage", "พื้นที่จัดเก็บข้อมูล icloud")),
         CatalogService("chatgpt", "ChatGPT", ServiceCategory.AI, "com.openai.chatgpt",
             listOf("chatgpt plus", "openai")),
         CatalogService("claude", "Claude", ServiceCategory.AI, "com.anthropic.claude",
@@ -38,6 +42,11 @@ object ServiceCatalog {
         CatalogService("gemini", "Gemini", ServiceCategory.AI, "com.google.android.apps.bard",
             listOf("gemini advanced", "google ai pro")),
     )
+
+    /** หาบริการที่ผู้ใช้บันทึกไว้ — เทียบ package ก่อน ถ้าไม่มี package เทียบชื่อ (ไม่ให้บริการที่พิมพ์เองไปตรงกับตัวที่ไม่มีแอป) */
+    fun find(name: String, packageName: String?): CatalogService? =
+        if (packageName != null) all.firstOrNull { it.packageName == packageName }
+        else all.firstOrNull { it.displayName.equals(name.trim(), ignoreCase = true) }
 
     fun enabled(categories: Set<ServiceCategory> = StudyConfig.ENABLED_CATEGORIES) =
         all.filter { it.category in categories }

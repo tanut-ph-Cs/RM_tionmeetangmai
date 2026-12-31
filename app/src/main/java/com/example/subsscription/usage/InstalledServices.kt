@@ -13,7 +13,7 @@ import com.example.subsscription.domain.CatalogService
  */
 class InstalledServices(private val context: Context) {
     fun installedIds(catalog: List<CatalogService>): Set<String> =
-        catalog.filter { isInstalled(it.packageName) }.map { it.id }.toSet()
+        catalog.filter { it.packageName != null && isInstalled(it.packageName) }.map { it.id }.toSet()
 
     private fun isInstalled(pkg: String): Boolean = try {
         val pm = context.packageManager

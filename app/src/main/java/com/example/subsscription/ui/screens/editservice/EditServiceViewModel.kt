@@ -40,7 +40,7 @@ class EditServiceViewModel(
     suspend fun foundInDevice(): List<CatalogService> {
         val added = repo.services.first()
         val ids = installed.installedIds(ServiceCatalog.enabled())
-        return ServiceCatalog.enabled().filter { c -> c.id in ids && added.none { it.packageName == c.packageName || it.name == c.displayName } }
+        return ServiceCatalog.enabled().filter { c -> c.id in ids && added.none { ServiceCatalog.find(it.name, it.packageName) == c || it.name == c.displayName } }
     }
 
     suspend fun rate(currency: String, on: LocalDate): BahtRate? = rates.toBaht(currency, on)

@@ -123,7 +123,7 @@ fun DetailScreen(
 
         val yearly = s.service.billingCycle == BillingPeriod.YEARLY
         val yearlyStorage = yearly && s.service.category == ServiceCategory.STORAGE
-        if (yearlyStorage) StorageGaugeCard(s.storage?.usage(), StorageUsage.freeGb(s.service.packageName)) { showStorage = true }
+        if (yearlyStorage) StorageGaugeCard(s.storage?.usage(), StorageUsage.freeGb(s.service.name, s.service.packageName)) { showStorage = true }
         else if (yearly) TinyLabel(stringResource(R.string.edit_yearly_note)) else s.score?.let { score ->
             // บันทึกผลคำนวณเมื่อถึงจุดประเมินแล้ว (เก็บ raw + modelVersion เสมอ)
             LaunchedEffect(cycle.id, score.status, score.reason, score.rawPrediction) {

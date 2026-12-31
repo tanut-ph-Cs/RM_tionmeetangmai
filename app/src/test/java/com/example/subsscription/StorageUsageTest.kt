@@ -1,5 +1,7 @@
 package com.example.subsscription
 
+import com.example.subsscription.domain.ReceiptParser
+import com.example.subsscription.domain.ServiceCatalog
 import com.example.subsscription.domain.StorageFit
 import com.example.subsscription.domain.StorageUsage
 import org.junit.Assert.assertEquals
@@ -53,10 +55,21 @@ class StorageUsageTest {
     }
 
     @Test fun providers() {
-        assertEquals(15.0, StorageUsage.freeGb(drive)!!, 0.0)
-        assertNull(StorageUsage.freeGb(null))
-        assertTrue(StorageUsage.canFetch(drive))
-        assertFalse(StorageUsage.canFetch("com.microsoft.skydrive"))
-        assertFalse(StorageUsage.canFetch(null))
+        assertEquals(15.0, StorageUsage.freeGb("Drive ของฉัน", drive)!!, 0.0)
+        assertTrue(StorageUsage.canFetch("Google One / Drive", drive))
+        assertFalse(StorageUsage.canFetch("OneDrive", "com.microsoft.skydrive"))
+    }
+
+    /** บริการที่พิมพ์ชื่อเองก็ไม่มี package เหมือน iCloud+ ต้องไม่ถูกมองเป็นตัวเดียวกัน */
+    @Test fun icloud_matchesByNameOnly() {
+        assertEquals(5.0, StorageUsage.freeGb("iCloud+", null)!!, 0.0)
+        assertFalse(StorageUsage.canFetch("iCloud+", null))
+        assertNull(StorageUsage.freeGb("Make by kbank", null))
+        assertNull(ServiceCatalog.find("Make by kbank", null))
+    }
+
+    @Test fun icloud_receiptDetectedWithoutStealingOthers() {
+        assertEquals("icloud", ReceiptParser.parse("Apple\niCloud+ with 200 GB\nTotal 99.00 บาท").service?.id)
+        assertEquals("chatgpt", ReceiptParser.parse("ChatGPT Plus\n699.00 บาท\nApple Music, iCloud, App Store").service?.id)
     }
 }

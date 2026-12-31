@@ -80,7 +80,7 @@ class EmailImportViewModel(
     init {
         viewModelScope.launch {
             val added = repo.services.first()
-            val choices = ServiceCatalog.enabled().filter { c -> added.none { it.packageName == c.packageName || it.name == c.displayName } }
+            val choices = ServiceCatalog.enabled().filter { c -> added.none { ServiceCatalog.find(it.name, it.packageName) == c || it.name == c.displayName } }
             val here = installedServices.installedIds(choices)
             _state.update { it.copy(choices = choices.sortedByDescending { c -> c.id in here }, installed = here, picked = here) }
         }

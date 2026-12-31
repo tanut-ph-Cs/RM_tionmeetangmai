@@ -36,14 +36,14 @@ data class StorageUsage(val planGb: Double, val usedGb: Double) {
         private const val BYTES_PER_GB = 1024.0 * 1024 * 1024
 
         /** โควตาฟรีของผู้ให้บริการ (GB) ต้องตรวจกับหน้าเว็บของผู้ให้บริการก่อนเก็บข้อมูลจริง */
-        private val FREE_GB = mapOf("gdrive" to 15.0, "onedrive" to 5.0, "m365" to 5.0)
+        private val FREE_GB = mapOf("gdrive" to 15.0, "onedrive" to 5.0, "m365" to 5.0, "icloud" to 5.0)
 
-        fun freeGb(packageName: String?): Double? =
-            ServiceCatalog.all.firstOrNull { it.packageName == packageName }?.let { FREE_GB[it.id] }
+        fun freeGb(name: String, packageName: String?): Double? =
+            ServiceCatalog.find(name, packageName)?.let { FREE_GB[it.id] }
 
         /** บริการที่ดึงตัวเลขอัตโนมัติได้ */
-        fun canFetch(packageName: String?): Boolean =
-            ServiceCatalog.all.firstOrNull { it.packageName == packageName }?.id == "gdrive"
+        fun canFetch(name: String, packageName: String?): Boolean =
+            ServiceCatalog.find(name, packageName)?.id == "gdrive"
 
         fun fromBytes(limit: Long, usage: Long): StorageUsage? =
             if (limit > 0 && usage >= 0) StorageUsage(limit / BYTES_PER_GB, usage / BYTES_PER_GB) else null

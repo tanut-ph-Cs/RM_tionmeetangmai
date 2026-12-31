@@ -102,7 +102,7 @@ fun EditServiceScreen(
 
     fun applyCatalog(id: String?) {
         catalogId = id
-        ServiceCatalog.all.firstOrNull { it.id == id }?.let { name = it.displayName; category = it.category; pkg = it.packageName }
+        ServiceCatalog.all.firstOrNull { it.id == id }?.let { name = it.displayName; category = it.category; pkg = it.packageName.orEmpty() }
     }
 
     fun pickCurrency(code: String) {

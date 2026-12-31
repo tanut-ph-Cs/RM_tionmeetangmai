@@ -182,6 +182,7 @@
     <string name="reason_partial">มีข้อมูลการใช้งานที่ระบุว่าไม่ครบถ้วนในช่วงประเมิน</string>
 
     <!-- กรอกการใช้งานจากอุปกรณ์อื่น -->
+    <string name="detail_no_android_app">บริการนี้ไม่มีแอปบน Android จึงดึงเวลาอัตโนมัติไม่ได้ ถ้าใช้บน iPhone หรือ iPad ดูจาก Screen Time แล้วเพิ่มเอง</string>
     <string name="phone_days_fill">กรอกวันที่ขาดของมือถือนี้ (%1$d วัน)</string>
     <string name="phone_days_edit">แก้ไขวันที่กรอกเองของมือถือนี้</string>
     <string name="phone_days_title">เวลาบนมือถือเครื่องนี้</string>
@@ -559,7 +560,7 @@
     <string name="storage_fetch">ดึงจากบัญชี Google</string>
     <string name="storage_fetching">กำลังดึง…</string>
     <string name="storage_manual">กรอกพื้นที่เอง</string>
-    <string name="storage_manual_help">ดูตัวเลขได้ในหน้าพื้นที่เก็บข้อมูลของบริการ · 1 TB = 1024 GB · ถ้าใช้แพ็กร่วมกับครอบครัว ใส่ขนาดแพ็กทั้งหมดกับพื้นที่ที่คุณใช้เอง</string>
+    <string name="storage_manual_help">ดูตัวเลขได้ในหน้าพื้นที่เก็บข้อมูลของบริการ (iCloud+: บน iPhone/iPad แตะ ตั้งค่า → ชื่อของคุณ → iCloud) · 1 TB = 1024 GB · ถ้าใช้แพ็กร่วมกับครอบครัว ใส่ขนาดแพ็กทั้งหมดกับพื้นที่ที่คุณใช้เอง</string>
     <string name="storage_plan_label">ขนาดแพ็ก (GB)</string>
     <string name="storage_used_label">ใช้ไปแล้ว (GB)</string>
     <string name="storage_privacy">อ่านแค่ขนาดแพ็กกับพื้นที่ที่ใช้ (Drive, Gmail และ Photos รวมกัน) ไม่เห็นไฟล์ของคุณ · ดึงเมื่อกดเท่านั้น · บัญชีขององค์กรหรือแพ็กครอบครัวอาจได้ตัวเลขรวม ให้เช็กก่อนใช้</string>

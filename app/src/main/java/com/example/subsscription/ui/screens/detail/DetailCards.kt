@@ -39,6 +39,7 @@ import com.example.subsscription.domain.CostSource
 import com.example.subsscription.domain.RenewalStatus
 import com.example.subsscription.domain.ResearchMode
 import com.example.subsscription.domain.Schedule
+import com.example.subsscription.domain.ServiceCatalog
 import com.example.subsscription.domain.ScoreOutcome
 import com.example.subsscription.domain.ScoreReason
 import com.example.subsscription.domain.ScoreStatus
@@ -186,6 +187,8 @@ internal fun UsageCard(
     val phone = s.usage.filter { it.source == UsageSource.MANUAL_THIS_PHONE }.associateBy { it.coverageStart }
     val fillable = UsageBackfill.missingDays(cy.startDate, cy.endDate, s.today, auto.keys)
     val missing = fillable.count { it !in phone }
+    // บริการที่ไม่มีแอป Android (เช่น iCloud+) ไม่มีเวลาของมือถือนี้ให้ดึงหรือกรอก
+    val noAndroidApp = ServiceCatalog.find(s.service.name, s.service.packageName)?.let { it.packageName == null } == true
     WsBox(spacing = 12.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { CardTitle(stringResource(R.string.chart_title)) }
@@ -206,10 +209,11 @@ internal fun UsageCard(
         }
         TinyLabel(stringResource(R.string.detail_usage_note))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GhostButton(stringResource(R.string.detail_sync), onSync, Modifier.weight(1f))
+            if (!noAndroidApp) GhostButton(stringResource(R.string.detail_sync), onSync, Modifier.weight(1f))
             GhostButton(stringResource(R.string.lbl_add_manual), onAddManual, Modifier.weight(1f))
         }
-        if (fillable.isNotEmpty()) GhostButton(
+        if (noAndroidApp) TinyLabel(stringResource(R.string.detail_no_android_app))
+        else if (fillable.isNotEmpty()) GhostButton(
             if (missing > 0) stringResource(R.string.phone_days_fill, missing) else stringResource(R.string.phone_days_edit), onFillPhone,
         )
         CheckRow(stringResource(R.string.detail_confirm_no_usage), cy.confirmedNoUsage, onToggleNoUsage)
