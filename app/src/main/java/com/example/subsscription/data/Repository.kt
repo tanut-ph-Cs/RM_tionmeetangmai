@@ -1,5 +1,7 @@
 package com.example.subsscription.data
 
+import com.example.subsscription.domain.AiQuota
+import com.example.subsscription.data.db.AiQuotaEntity
 import com.example.subsscription.domain.StorageUsage
 import com.example.subsscription.domain.StorageSource
 import com.example.subsscription.data.db.StorageUsageEntity
@@ -95,6 +97,7 @@ class Repository(
     fun cyclesFor(serviceId: Long): Flow<List<BillingCycleEntity>> = observe(emptyList()) { it.cycleDao().observeForService(serviceId) }
     fun usageFor(cycleId: Long): Flow<List<UsageRecordEntity>> = observe(emptyList()) { it.usageDao().observeForCycle(cycleId) }
     fun storageFor(cycleId: Long): Flow<StorageUsageEntity?> = observe(null) { it.storageDao().observeForCycle(cycleId) }
+    fun aiQuotaFor(cycleId: Long): Flow<AiQuotaEntity?> = observe(null) { it.aiQuotaDao().observeForCycle(cycleId) }
     suspend fun getService(id: Long) = db().serviceDao().get(id)
     suspend fun getCycle(id: Long) = db().cycleDao().get(id)
     suspend fun latestCycle(serviceId: Long) = db().cycleDao().latestForService(serviceId)
@@ -240,6 +243,9 @@ class Repository(
     /** บันทึกทับค่าเดิมของรอบนี้ */
     suspend fun saveStorage(cycleId: Long, u: StorageUsage, source: StorageSource) =
         db().storageDao().upsert(StorageUsageEntity(cycleId, u.planGb, u.usedGb, source, System.currentTimeMillis()))
+
+    suspend fun saveAiQuota(cycleId: Long, q: AiQuota) =
+        db().aiQuotaDao().upsert(AiQuotaEntity(cycleId, q.percent, q.activeDays, System.currentTimeMillis()))
 
     suspend fun setConfirmedNoUsage(cycleId: Long, value: Boolean) {
         val db = db()

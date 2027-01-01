@@ -1,5 +1,7 @@
 package com.example.subsscription.ui.screens.detail
 
+import com.example.subsscription.domain.AiQuota
+import com.example.subsscription.data.db.AiQuotaEntity
 import com.example.subsscription.domain.StorageUsage
 import com.example.subsscription.domain.StorageSource
 import com.example.subsscription.data.db.StorageUsageEntity
@@ -41,6 +43,7 @@ data class DetailState(
     val outcome: RenewalOutcomeEntity?,
     val score: ScoreOutcome?,
     val storage: StorageUsageEntity?,
+    val aiQuota: AiQuotaEntity?,
     val today: LocalDate,
 )
 
@@ -64,7 +67,8 @@ class DetailViewModel(
                 val current = cs.maxByOrNull { it.cycleIndex }
                 val usageFlow = current?.let { repo.usageFor(it.id) } ?: flowOf(emptyList())
                 val storageFlow = current?.let { repo.storageFor(it.id) } ?: flowOf(null)
-                combine(usageFlow, repo.surveys, repo.outcomes, storageFlow) { usage, surveys, outcomes, storage ->
+                val aiFlow = current?.let { repo.aiQuotaFor(it.id) } ?: flowOf(null)
+                combine(usageFlow, repo.surveys, repo.outcomes, storageFlow, aiFlow) { usage, surveys, outcomes, storage, ai ->
                     val today = LocalDate.now()
                     DetailState(
                         service = s, cycles = cs, current = current, usage = usage,
@@ -72,6 +76,7 @@ class DetailViewModel(
                         outcome = current?.let { c -> outcomes.firstOrNull { it.cycleId == c.id } },
                         score = current?.let { repo.evaluate(s, it, usage, today) },
                         storage = storage,
+                        aiQuota = ai,
                         today = today,
                     )
                 }
@@ -88,6 +93,8 @@ class DetailViewModel(
 
     private val _storageFetch = MutableStateFlow(StorageFetch())
     val storageFetch: StateFlow<StorageFetch> = _storageFetch.asStateFlow()
+
+    fun saveAiQuota(cycleId: Long, q: AiQuota) = write { repo.saveAiQuota(cycleId, q) }
 
     fun saveStorage(cycleId: Long, u: StorageUsage) = write {
         repo.saveStorage(cycleId, u, StorageSource.MANUAL)

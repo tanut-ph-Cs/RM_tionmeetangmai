@@ -98,6 +98,7 @@ fun DetailScreen(
     val mode by vm.researchMode.collectAsStateWithLifecycle()
     var showManual by rememberSaveable { mutableStateOf(false) }
     var showPhoneDays by rememberSaveable { mutableStateOf(false) }
+    var showAi by rememberSaveable { mutableStateOf(false) }
     var showStorage by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -123,8 +124,15 @@ fun DetailScreen(
 
         val yearly = s.service.billingCycle == BillingPeriod.YEARLY
         val yearlyStorage = yearly && s.service.category == ServiceCategory.STORAGE
-        if (yearlyStorage) StorageGaugeCard(s.storage?.usage(), StorageUsage.freeGb(s.service.name, s.service.packageName)) { showStorage = true }
-        else if (yearly) TinyLabel(stringResource(R.string.edit_yearly_note)) else s.score?.let { score ->
+        val yearlyAi = yearly && s.service.category == ServiceCategory.AI
+        if (yearlyStorage) {
+            val u = s.storage?.usage()
+            val free = StorageUsage.freeGb(s.service.name, s.service.packageName)
+            PlanGaugeCard(StorageGaugeText, u?.percent, u?.level(), { showStorage = true }, { u?.let { FitPill(it.fit(free)) } }) { u?.let { FitReason(it.fit(free), free) } }
+        } else if (yearlyAi) {
+            val q = s.aiQuota?.quota()
+            PlanGaugeCard(AiGaugeText, q?.percent, q?.level(), { showAi = true }, { q?.let { AiFitPill(it.fit()) } }) { q?.let { AiFitReason(it.fit()) } }
+        } else if (yearly) TinyLabel(stringResource(R.string.edit_yearly_note)) else s.score?.let { score ->
             // บันทึกผลคำนวณเมื่อถึงจุดประเมินแล้ว (เก็บ raw + modelVersion เสมอ)
             LaunchedEffect(cycle.id, score.status, score.reason, score.rawPrediction) {
                 if (!s.today.isBefore(Schedule.evaluationPoint(cycle.renewalDate))) vm.persistScore(cycle.id, score)
@@ -148,6 +156,7 @@ fun DetailScreen(
 
         ProtocolCards(s, cycle, onSurvey, onFollowUp, onNextCycle = { vm.nextCycle(s.service.id, it) })
 
+        if (s.service.category == ServiceCategory.AI) AiQuotaCard(s, cycle, mode) { showAi = true }
         if (s.service.category == ServiceCategory.STORAGE) StorageCard(s, cycle, mode, vm) { showStorage = true }
 
         if (!yearly) UsageCard(
@@ -161,8 +170,16 @@ fun DetailScreen(
 
         if (!yearly) s.score?.let { WhyCard(it, cycle, showModel = mode == ResearchMode.SHOW_SCORE && s.survey != null) }
 
-        if (yearlyStorage) TinyLabel(stringResource(R.string.edit_yearly_note))
+        if (yearlyStorage || yearlyAi) TinyLabel(stringResource(R.string.edit_yearly_note))
         GhostButton(stringResource(R.string.action_edit), onEdit)
+    }
+
+    if (showAi) {
+        state?.let { s ->
+            s.current?.let { cy ->
+                AiQuotaDialog(s.aiQuota, onDismiss = { showAi = false }) { vm.saveAiQuota(cy.id, it); showAi = false }
+            }
+        }
     }
 
     if (showStorage) {

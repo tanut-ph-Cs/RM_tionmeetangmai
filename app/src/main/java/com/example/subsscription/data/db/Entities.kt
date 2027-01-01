@@ -1,5 +1,6 @@
 package com.example.subsscription.data.db
 
+import com.example.subsscription.domain.AiQuota
 import com.example.subsscription.domain.StorageUsage
 import com.example.subsscription.domain.StorageSource
 import androidx.room.Entity
@@ -169,4 +170,22 @@ data class StorageUsageEntity(
     val recordedAt: Long,
 ) {
     fun usage() = StorageUsage(planGb, usedGb)
+}
+
+/** โควตาและจำนวนวันที่ใช้บริการ AI ของรอบบิล (ผู้ใช้กรอก ค่าล่าสุดค่าเดียวต่อรอบ) — ยังไม่ใช้คำนวณคะแนน */
+@Entity(
+    tableName = "ai_quota",
+    foreignKeys = [ForeignKey(
+        entity = BillingCycleEntity::class, parentColumns = ["id"], childColumns = ["cycleId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+)
+data class AiQuotaEntity(
+    @PrimaryKey val cycleId: Long,
+    val percent: Double,
+    /** วันต่อเดือน รวมทุกเครื่อง, null = ไม่ได้กรอก */
+    val activeDays: Int?,
+    val recordedAt: Long,
+) {
+    fun quota() = AiQuota(percent, activeDays)
 }

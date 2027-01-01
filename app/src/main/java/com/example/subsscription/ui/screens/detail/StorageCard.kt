@@ -56,8 +56,6 @@ internal fun StorageCard(s: DetailState, cy: BillingCycleEntity, mode: ResearchM
     }
     val saved = s.storage
     val yearly = s.service.billingCycle == BillingPeriod.YEARLY
-    // บริการที่อยู่ในการศึกษา: ไม่บอกผลสรุปก่อนตอบแบบประเมิน เพื่อไม่ชี้นำคำตอบ (กติกาเดียวกับคะแนน)
-    val showFit = !s.service.inScope || (mode == ResearchMode.SHOW_SCORE && s.survey != null)
     val canFetch = StorageUsage.canFetch(s.service.name, s.service.packageName)
 
     WsBox(spacing = 12.dp) {
@@ -69,11 +67,12 @@ internal fun StorageCard(s: DetailState, cy: BillingCycleEntity, mode: ResearchM
             val free = StorageUsage.freeGb(s.service.name, s.service.packageName)
             val perGb = u.bahtPerGb(cy.amountPaidByUser / s.service.billingCycle.months)
             // รายปีแสดงผลสรุปในมาตรวัดด้านบนแล้ว
-            if (yearly) Unit
-            else if (showFit) {
-                FitPill(u.fit(free))
-                FitReason(u.fit(free), free)
-            } else TinyLabel(stringResource(if (mode == ResearchMode.HIDE_SCORE) R.string.storage_fit_hidden else R.string.storage_fit_after_survey))
+            if (!yearly) {
+                if (showsVerdict(s, mode)) {
+                    FitPill(u.fit(free))
+                    FitReason(u.fit(free), free)
+                } else VerdictHidden(mode)
+            }
             Column {
                 KeyValueRow(stringResource(R.string.storage_used), stringResource(R.string.storage_used_of, u.usedGb.hours(), u.planGb.hours(), u.percent.hours()))
                 if (free != null) KeyValueRow(
