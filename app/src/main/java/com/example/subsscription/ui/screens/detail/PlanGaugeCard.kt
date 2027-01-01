@@ -39,8 +39,13 @@ internal val AiGaugeText = PlanGaugeText(
     R.string.ai_empty_yearly, R.string.ai_manual, R.string.ai_gauge_note,
 )
 
+internal val FeatureGaugeText = PlanGaugeText(
+    R.string.feat_gauge_label, R.string.feat_gauge_desc, R.string.feat_gauge_empty,
+    R.string.feat_empty, R.string.feat_edit, R.string.feat_gauge_note,
+)
+
 /**
- * มาตรวัดความคุ้มค่าของแพ็กรายปี (ไม่อยู่ในการศึกษา จึงไม่มี Worth Score)
+ * มาตรวัดความคุ้มค่าของแพ็กที่ไม่อยู่ในการศึกษา (รายปี หรือหมวดการเงิน) จึงไม่มี Worth Score
  * หน้าตาเดียวกับ GaugeCard แต่วงแหวนคือ % ของแพ็กหรือโควตาที่ใช้ ไม่ใช่คะแนน 1–7
  */
 @Composable
@@ -56,7 +61,7 @@ internal fun PlanGaugeCard(
                 SegmentDots(null)
                 Pill(stringResource(text.emptyPill), PillKind.OFF)
             } else {
-                val whole = percent.toInt().toString()
+                val whole = percent.toInt().coerceAtMost(999).toString() // ตัวเลขใหญ่กว่านี้ล้นวงแหวน
                 BigRingGauge(percent, whole, label, stringResource(text.desc, whole), min = 0.0, max = 100.0, unit = "%")
                 SegmentDots(level)
                 pill()

@@ -1,5 +1,6 @@
 package com.example.subsscription.ui.screens.detail
 
+import com.example.subsscription.domain.FeatureValue
 import com.example.subsscription.domain.StorageUsage
 import com.example.subsscription.domain.ServiceCategory
 import androidx.compose.foundation.layout.Arrangement
@@ -98,6 +99,7 @@ fun DetailScreen(
     val mode by vm.researchMode.collectAsStateWithLifecycle()
     var showManual by rememberSaveable { mutableStateOf(false) }
     var showPhoneDays by rememberSaveable { mutableStateOf(false) }
+    var showFeatures by rememberSaveable { mutableStateOf(false) }
     var showAi by rememberSaveable { mutableStateOf(false) }
     var showStorage by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
@@ -125,7 +127,13 @@ fun DetailScreen(
         val yearly = s.service.billingCycle == BillingPeriod.YEARLY
         val yearlyStorage = yearly && s.service.category == ServiceCategory.STORAGE
         val yearlyAi = yearly && s.service.category == ServiceCategory.AI
-        if (yearlyStorage) {
+        // หมวดการเงินไม่อยู่ในการศึกษา วัดจากมูลค่าฟีเจอร์ ไม่ใช่ชั่วโมงใช้งาน ทั้งรายเดือนและรายปี
+        val finance = s.service.category == ServiceCategory.FINANCE
+        val monthlyCost = cycle.amountPaidByUser / s.service.billingCycle.months
+        if (finance) {
+            val v = FeatureValue.of(s.features, monthlyCost)
+            PlanGaugeCard(FeatureGaugeText, v?.percent, v?.level(), { showFeatures = true }, { v?.let { FeatureFitPill(it.fit()) } }) { v?.let { FeatureFitReason(it) } }
+        } else if (yearlyStorage) {
             val u = s.storage?.usage()
             val free = StorageUsage.freeGb(s.service.name, s.service.packageName)
             PlanGaugeCard(StorageGaugeText, u?.percent, u?.level(), { showStorage = true }, { u?.let { FitPill(it.fit(free)) } }) { u?.let { FitReason(it.fit(free), free) } }
@@ -144,9 +152,11 @@ fun DetailScreen(
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (yearlyStorage) StatBox(stringResource(R.string.storage_used),
                 s.storage?.let { stringResource(R.string.storage_gb, it.usedGb.hours()) } ?: stringResource(R.string.gauge_none), Modifier.weight(1f))
-            if (yearly) StatBox(stringResource(R.string.stat_monthly_avg), stringResource(R.string.baht_format, (cycle.amountPaidByUser / 12).money()), Modifier.weight(1f))
+            if (finance) StatBox(stringResource(R.string.feat_stat),
+                if (s.features.isEmpty()) stringResource(R.string.gauge_none) else stringResource(R.string.baht_format, s.features.sumOf { it.bahtPerMonth }.money()), Modifier.weight(1f))
+            if (yearly || finance) StatBox(stringResource(R.string.stat_monthly_avg), stringResource(R.string.baht_format, monthlyCost.money()), Modifier.weight(1f))
             else StatBox(stringResource(R.string.stat_hours), stringResource(R.string.hours_format, (summary?.hours ?: 0.0).hours()), Modifier.weight(1f))
-            if (!yearly) StatBox(stringResource(R.string.stat_coverage), "${summary?.coveredDays ?: 0}/${summary?.totalDays ?: 0}", Modifier.weight(1f))
+            if (!yearly && !finance) StatBox(stringResource(R.string.stat_coverage), "${summary?.coveredDays ?: 0}/${summary?.totalDays ?: 0}", Modifier.weight(1f))
             StatBox(stringResource(R.string.stat_cost), stringResource(R.string.baht_format, cycle.amountPaidByUser.money()), Modifier.weight(1f))
         }
 
@@ -159,7 +169,9 @@ fun DetailScreen(
         if (s.service.category == ServiceCategory.AI) AiQuotaCard(s, cycle, mode) { showAi = true }
         if (s.service.category == ServiceCategory.STORAGE) StorageCard(s, cycle, mode, vm) { showStorage = true }
 
-        if (!yearly) UsageCard(
+        if (finance) FeatureValueCard(s.features, monthlyCost) { showFeatures = true }
+
+        if (!yearly && !finance) UsageCard(
             s, cycle,
             onSync = { vm.sync(s.service.id) { n -> scope.launch { snackbar.showSnackbar(context.getString(R.string.detail_synced, n)) } } },
             onAddManual = { showManual = true },
@@ -168,10 +180,19 @@ fun DetailScreen(
             onDeleteRecord = { vm.deleteUsage(it) },
         )
 
-        if (!yearly) s.score?.let { WhyCard(it, cycle, showModel = mode == ResearchMode.SHOW_SCORE && s.survey != null) }
+        if (!yearly && !finance) s.score?.let { WhyCard(it, cycle, showModel = mode == ResearchMode.SHOW_SCORE && s.survey != null) }
 
-        if (yearlyStorage || yearlyAi) TinyLabel(stringResource(R.string.edit_yearly_note))
+        if (finance) TinyLabel(stringResource(R.string.feat_scope_note))
+        else if (yearlyStorage || yearlyAi) TinyLabel(stringResource(R.string.edit_yearly_note))
         GhostButton(stringResource(R.string.action_edit), onEdit)
+    }
+
+    if (showFeatures) {
+        state?.let { s ->
+            s.current?.let { cy ->
+                FeatureValueDialog(s.features, onDismiss = { showFeatures = false }) { vm.saveFeatures(cy.id, it); showFeatures = false }
+            }
+        }
     }
 
     if (showAi) {

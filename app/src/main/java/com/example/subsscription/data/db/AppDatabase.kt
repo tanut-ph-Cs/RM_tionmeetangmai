@@ -131,13 +131,23 @@ interface AiQuotaDao {
     @Upsert suspend fun upsert(q: AiQuotaEntity)
 }
 
+@Dao
+interface FeatureValueDao {
+    @Query("SELECT * FROM feature_value WHERE cycleId = :cycleId ORDER BY id")
+    fun observeForCycle(cycleId: Long): Flow<List<FeatureValueEntity>>
+
+    @Query("DELETE FROM feature_value WHERE cycleId = :cycleId") suspend fun clear(cycleId: Long)
+    @Insert suspend fun insertAll(items: List<FeatureValueEntity>)
+}
+
 @Database(
     entities = [
         ParticipantEntity::class, ServiceEntity::class, BillingCycleEntity::class,
         UsageRecordEntity::class, ValueSurveyEntity::class, RenewalOutcomeEntity::class,
         ScoreResultEntity::class, StorageUsageEntity::class, AiQuotaEntity::class,
+        FeatureValueEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 @TypeConverters(Converters::class)
@@ -151,10 +161,23 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun scoreDao(): ScoreDao
     abstract fun storageDao(): StorageDao
     abstract fun aiQuotaDao(): AiQuotaDao
+    abstract fun featureValueDao(): FeatureValueDao
 
     companion object {
         fun build(context: Context, name: String): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+            Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+
+        /** v5: เพิ่มตารางมูลค่าฟีเจอร์ ไม่แตะข้อมูลเดิม */
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `feature_value` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `cycleId` INTEGER NOT NULL, " +
+                        "`name` TEXT NOT NULL, `bahtPerMonth` REAL NOT NULL, `uses` INTEGER, " +
+                        "FOREIGN KEY(`cycleId`) REFERENCES `billing_cycle`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_feature_value_cycleId` ON `feature_value` (`cycleId`)")
+            }
+        }
 
         /** v4: เพิ่มตารางโควตา AI ไม่แตะข้อมูลเดิม */
         private val MIGRATION_3_4 = object : Migration(3, 4) {

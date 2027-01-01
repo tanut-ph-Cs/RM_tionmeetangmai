@@ -140,7 +140,7 @@ internal fun ProtocolCards(
     val today = s.today
     val yearly = s.service.billingCycle == BillingPeriod.YEARLY
     when {
-        yearly -> {} // นอกขอบเขตการศึกษา ไม่มีแบบประเมิน
+        !s.service.takesSurvey -> {} // นอกขอบเขตการศึกษา ไม่มีแบบประเมิน
         s.survey != null -> Pill(stringResource(R.string.detail_survey_done), PillKind.GOOD)
         Schedule.isSurveyOpen(today, cy.renewalDate) ->
             LimeCard({ onSurvey(cy.id) }, stringResource(R.string.detail_open_survey), stringResource(R.string.lime_sub_survey))

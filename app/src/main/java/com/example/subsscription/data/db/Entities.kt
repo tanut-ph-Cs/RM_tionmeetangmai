@@ -1,5 +1,6 @@
 package com.example.subsscription.data.db
 
+import com.example.subsscription.domain.StudyConfig
 import com.example.subsscription.domain.AiQuota
 import com.example.subsscription.domain.StorageUsage
 import com.example.subsscription.domain.StorageSource
@@ -43,7 +44,10 @@ data class ServiceEntity(
     val isBundleInseparable: Boolean,
     val inScope: Boolean,
     val createdAt: Long,
-)
+) {
+    /** มีแบบประเมินของงานวิจัยหรือไม่ (รายเดือน และหมวดอยู่ในการศึกษา) */
+    val takesSurvey get() = billingCycle == BillingPeriod.MONTHLY && category in StudyConfig.ENABLED_CATEGORIES
+}
 
 @Entity(
     tableName = "billing_cycle",
@@ -189,3 +193,21 @@ data class AiQuotaEntity(
 ) {
     fun quota() = AiQuota(percent, activeDays)
 }
+
+/** ฟีเจอร์ของแพ็กและมูลค่าต่อเดือนที่ผู้ใช้ให้ ในรอบบิลนี้ — ใช้ดูส่วนตัว ไม่ใช่ข้อมูลวิจัย */
+@Entity(
+    tableName = "feature_value",
+    foreignKeys = [ForeignKey(
+        entity = BillingCycleEntity::class, parentColumns = ["id"], childColumns = ["cycleId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+    indices = [Index("cycleId")],
+)
+data class FeatureValueEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val cycleId: Long,
+    val name: String,
+    val bahtPerMonth: Double,
+    /** จำนวนครั้งต่อเดือน, null = ผู้ใช้ให้ราคาต่อเดือนเอง */
+    val uses: Int?,
+)

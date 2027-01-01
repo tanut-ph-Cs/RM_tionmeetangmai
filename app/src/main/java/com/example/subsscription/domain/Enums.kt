@@ -1,7 +1,7 @@
 package com.example.subsscription.domain
 
 /** ประเภทบริการ (สรุปเค้าโครง ข้อ 2, 5) — เก็บไว้เสมอเพื่อขยายขอบเขตได้โดยไม่ต้องรื้อ */
-enum class ServiceCategory { VIDEO, STORAGE, AI }
+enum class ServiceCategory { VIDEO, STORAGE, AI, FINANCE }
 
 /** YEARLY บันทึกและแจ้งเตือนได้ แต่อยู่นอกขอบเขตการศึกษา (ข้อ 12) — ไม่มีแบบประเมิน คะแนน หรือการนับเวลาใช้งาน */
 enum class BillingPeriod(val months: Long) { MONTHLY(1), YEARLY(12) }

@@ -1,5 +1,8 @@
 package com.example.subsscription.data
 
+import kotlinx.coroutines.flow.map
+import com.example.subsscription.domain.FeatureItem
+import com.example.subsscription.data.db.FeatureValueEntity
 import com.example.subsscription.domain.AiQuota
 import com.example.subsscription.data.db.AiQuotaEntity
 import com.example.subsscription.domain.StorageUsage
@@ -98,6 +101,8 @@ class Repository(
     fun usageFor(cycleId: Long): Flow<List<UsageRecordEntity>> = observe(emptyList()) { it.usageDao().observeForCycle(cycleId) }
     fun storageFor(cycleId: Long): Flow<StorageUsageEntity?> = observe(null) { it.storageDao().observeForCycle(cycleId) }
     fun aiQuotaFor(cycleId: Long): Flow<AiQuotaEntity?> = observe(null) { it.aiQuotaDao().observeForCycle(cycleId) }
+    fun featuresFor(cycleId: Long): Flow<List<FeatureItem>> =
+        observe(emptyList()) { db -> db.featureValueDao().observeForCycle(cycleId).map { l -> l.map { FeatureItem(it.name, it.bahtPerMonth, it.uses) } } }
     suspend fun getService(id: Long) = db().serviceDao().get(id)
     suspend fun getCycle(id: Long) = db().cycleDao().get(id)
     suspend fun latestCycle(serviceId: Long) = db().cycleDao().latestForService(serviceId)
@@ -247,6 +252,14 @@ class Repository(
     suspend fun saveAiQuota(cycleId: Long, q: AiQuota) =
         db().aiQuotaDao().upsert(AiQuotaEntity(cycleId, q.percent, q.activeDays, System.currentTimeMillis()))
 
+    /** แทนที่รายการทั้งหมดของรอบนี้ */
+    suspend fun saveFeatures(cycleId: Long, items: List<FeatureItem>) = db().let { db ->
+        db.withTransaction {
+            db.featureValueDao().clear(cycleId)
+            db.featureValueDao().insertAll(items.map { FeatureValueEntity(cycleId = cycleId, name = it.name, bahtPerMonth = it.bahtPerMonth, uses = it.uses) })
+        }
+    }
+
     suspend fun setConfirmedNoUsage(cycleId: Long, value: Boolean) {
         val db = db()
         db.cycleDao().get(cycleId)?.let { db.cycleDao().update(it.copy(confirmedNoUsage = value)) }
@@ -391,7 +404,7 @@ class Repository(
             val type = ReminderRules.due(today, c.renewalDate, svc.isFreeOrTrial, c.id in followed, svc.billingCycle) ?: return@mapNotNull null
             Reminder(
                 type, c.id, svc.id, svc.name, c.amountPaidByUser, c.renewalDate,
-                daysLeft = ChronoUnit.DAYS.between(today, c.renewalDate).toInt(), surveyPending = c.id !in answered && svc.billingCycle == BillingPeriod.MONTHLY,
+                daysLeft = ChronoUnit.DAYS.between(today, c.renewalDate).toInt(), surveyPending = c.id !in answered && svc.takesSurvey,
             )
         }
     }

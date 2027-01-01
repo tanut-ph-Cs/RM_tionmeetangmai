@@ -19,6 +19,7 @@ import kotlin.math.roundToInt
     ServiceCategory.VIDEO -> R.string.category_video
     ServiceCategory.STORAGE -> R.string.category_storage
     ServiceCategory.AI -> R.string.category_ai
+    ServiceCategory.FINANCE -> R.string.category_finance
 }
 
 @StringRes fun BillingPeriod.label() = when (this) {

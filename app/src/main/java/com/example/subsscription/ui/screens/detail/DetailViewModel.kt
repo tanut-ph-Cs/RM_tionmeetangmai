@@ -1,5 +1,6 @@
 package com.example.subsscription.ui.screens.detail
 
+import com.example.subsscription.domain.FeatureItem
 import com.example.subsscription.domain.AiQuota
 import com.example.subsscription.data.db.AiQuotaEntity
 import com.example.subsscription.domain.StorageUsage
@@ -44,6 +45,7 @@ data class DetailState(
     val score: ScoreOutcome?,
     val storage: StorageUsageEntity?,
     val aiQuota: AiQuotaEntity?,
+    val features: List<FeatureItem>,
     val today: LocalDate,
 )
 
@@ -68,7 +70,9 @@ class DetailViewModel(
                 val usageFlow = current?.let { repo.usageFor(it.id) } ?: flowOf(emptyList())
                 val storageFlow = current?.let { repo.storageFor(it.id) } ?: flowOf(null)
                 val aiFlow = current?.let { repo.aiQuotaFor(it.id) } ?: flowOf(null)
-                combine(usageFlow, repo.surveys, repo.outcomes, storageFlow, aiFlow) { usage, surveys, outcomes, storage, ai ->
+                val featureFlow = current?.let { repo.featuresFor(it.id) } ?: flowOf(emptyList())
+                val extras = combine(storageFlow, aiFlow, featureFlow) { storage, ai, features -> Triple(storage, ai, features) }
+                combine(usageFlow, repo.surveys, repo.outcomes, extras) { usage, surveys, outcomes, (storage, ai, features) ->
                     val today = LocalDate.now()
                     DetailState(
                         service = s, cycles = cs, current = current, usage = usage,
@@ -77,6 +81,7 @@ class DetailViewModel(
                         score = current?.let { repo.evaluate(s, it, usage, today) },
                         storage = storage,
                         aiQuota = ai,
+                        features = features,
                         today = today,
                     )
                 }
@@ -93,6 +98,8 @@ class DetailViewModel(
 
     private val _storageFetch = MutableStateFlow(StorageFetch())
     val storageFetch: StateFlow<StorageFetch> = _storageFetch.asStateFlow()
+
+    fun saveFeatures(cycleId: Long, items: List<FeatureItem>) = write { repo.saveFeatures(cycleId, items) }
 
     fun saveAiQuota(cycleId: Long, q: AiQuota) = write { repo.saveAiQuota(cycleId, q) }
 

@@ -75,7 +75,7 @@ fun CalendarScreen(
 
     // วันครบกำหนดของทุกรอบบิลที่บันทึก และวันเปิดแบบประเมิน (3 วันก่อน)
     val renewals = cycles.groupBy { it.renewalDate }
-    val surveys = cycles.filter { byId[it.serviceId]?.billingCycle == BillingPeriod.MONTHLY }.groupBy { Schedule.evaluationPoint(it.renewalDate) }
+    val surveys = cycles.filter { byId[it.serviceId]?.takesSurvey == true }.groupBy { Schedule.evaluationPoint(it.renewalDate) }
     val next7 = cycles.filter { !it.renewalDate.isBefore(today) && !it.renewalDate.isAfter(today.plusDays(7)) }.sumOf { it.amountPaidByUser }
     val monthTotal = cycles.filter { YearMonth.from(it.renewalDate) == month }.sumOf { it.amountPaidByUser }
 

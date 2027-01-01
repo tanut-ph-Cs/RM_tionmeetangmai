@@ -54,7 +54,7 @@ fun Repository.serviceRows(): Flow<List<ServiceRow>> = combine(
         ServiceRow(
             service = s,
             cycle = c,
-            surveyDue = c != null && s.billingCycle == BillingPeriod.MONTHLY && c.id !in answered && Schedule.isSurveyOpen(today, c.renewalDate),
+            surveyDue = c != null && s.takesSurvey && c.id !in answered && Schedule.isSurveyOpen(today, c.renewalDate),
             followUpDue = c != null && c.id !in followed && Schedule.isFollowUpOpen(today, c.renewalDate),
             surveyAnswered = c != null && c.id in answered,
             score = c?.let { evaluate(s, it, u, today) },
